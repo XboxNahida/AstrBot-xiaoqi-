@@ -3,7 +3,7 @@ from .anthropic_source import ProviderAnthropic
 
 KIMI_CODE_API_BASE = "https://api.kimi.com/coding"
 KIMI_CODE_DEFAULT_MODEL = "kimi-for-coding"
-KIMI_CODE_USER_AGENT = "REDACTED"
+KIMI_CODE_USER_AGENT = "claude-code/0.1.0"
 
 
 @register_provider_adapter(

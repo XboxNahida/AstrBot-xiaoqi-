@@ -673,7 +673,7 @@
   },
   {
     "路径": "AstrBot-master/astrbot/core/config/default.py",
-    "SHA256": "93d3e1410abeb6d554b7c829a986f95e7139435fde619442f3825eb703a230a6"
+    "SHA256": "c9b2e07a702b8f8fd3a7a7517b50c4c5a212c0a82ebbc28904cabf4ebb04996f"
   },
   {
     "路径": "AstrBot-master/astrbot/core/config/i18n_utils.py",
@@ -1433,7 +1433,7 @@
   },
   {
     "路径": "AstrBot-master/astrbot/core/provider/sources/kimi_code_source.py",
-    "SHA256": "e6aef2de1ce3793dfcc735b322383f6cbb164dca67fa4da54f86adef48fa06ee"
+    "SHA256": "1c709d5e28d1a98ef7879600e629eea87fa6487ffa8742072d0cf8b51bad9361"
   },
   {
     "路径": "AstrBot-master/astrbot/core/provider/sources/longcat_source.py",
@@ -16705,7 +16705,7 @@
   },
   {
     "路径": "发布说明-20261203.md",
-    "SHA256": "e0cc86c403da4c5f9aaf4b2c31f523a694745b92a06ea3e1ec2008ffd8470e21"
+    "SHA256": "3c6599d76b78f9deab175a2c238027a80fd5ee504b2daa8b4c77d1f41b115b1e"
   },
   {
     "路径": "发布预设/data/cmd_config.json",
