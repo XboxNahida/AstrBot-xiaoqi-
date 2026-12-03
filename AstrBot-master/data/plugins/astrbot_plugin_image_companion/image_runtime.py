@@ -14876,10 +14876,11 @@ continuity_mode 只能是 continuation、edit、new_topic、ambiguous。
     def _external_image_api_capacity_endpoint_snapshot(self) -> list[dict[str, Any]]:
         configured = getattr(self, "external_image_api_endpoints", None)
         normalizer = getattr(self, "_normalize_external_image_api_endpoints", None)
+        resolver = getattr(self, "_resolve_external_image_api_endpoint", dict)
         if isinstance(configured, list) and configured:
             try:
                 normalized = normalizer(configured) if callable(normalizer) else configured
-                return [dict(item) for item in normalized if isinstance(item, dict)]
+                return [resolver(item) for item in normalized if isinstance(item, dict)]
             except Exception:
                 return []
 
@@ -14903,7 +14904,7 @@ continuity_mode 只能是 continuation、edit、new_topic、ambiguous。
         if isinstance(configured_raw, list) and configured_raw:
             try:
                 normalized = normalizer(configured_raw) if callable(normalizer) else configured_raw
-                return [dict(item) for item in normalized if isinstance(item, dict)]
+                return [resolver(item) for item in normalized if isinstance(item, dict)]
             except Exception:
                 return []
 
@@ -17849,8 +17850,9 @@ continuity_mode 只能是 continuation、edit、new_topic、ambiguous。
             and outcome.failure_stage == "result_materialization"
         )
 
-    def _external_image_api_endpoint_signature(self, endpoint: dict[str, Any]) -> tuple[str, str, str, str]:
+    def _external_image_api_endpoint_signature(self, endpoint: dict[str, Any]) -> tuple[str, ...]:
         return (
+            str(endpoint.get("provider_id") or ""),
             str(endpoint.get("platform") or "auto").lower(),
             str(endpoint.get("base_url") or "").strip().rstrip("/"),
             str(endpoint.get("model") or "").strip(),
@@ -17873,12 +17875,15 @@ continuity_mode 只能是 continuation、edit、new_topic、ambiguous。
                 self._legacy_external_image_api_endpoint(backup=True),
             ]
         endpoints: list[dict[str, Any]] = []
-        seen: set[tuple[str, str, str, str]] = set()
+        seen: set[tuple[str, ...]] = set()
         for endpoint in raw_endpoints[:12]:
             if not isinstance(endpoint, dict):
                 continue
             normalized = normalizer([endpoint]) if callable(normalizer) else [endpoint]
             endpoint = normalized[0] if normalized else dict(endpoint)
+            resolver = getattr(self, "_resolve_external_image_api_endpoint", None)
+            if callable(resolver):
+                endpoint = resolver(endpoint)
             if not include_disabled and not bool(endpoint.get("enabled", True)):
                 continue
             if not include_incomplete and self._external_image_api_endpoint_unavailable_note(endpoint):
@@ -17895,6 +17900,8 @@ continuity_mode 只能是 continuation、edit、new_topic、ambiguous。
             return "invalid"
         if not bool(endpoint.get("enabled", True)):
             return "disabled"
+        if endpoint.get("provider_error"):
+            return str(endpoint["provider_error"])
         missing = []
         if not str(endpoint.get("base_url") or "").strip():
             missing.append("base_url")
@@ -18007,6 +18014,12 @@ continuity_mode 只能是 continuation、edit、new_topic、ambiguous。
         reference_image_paths: Any = (),
         image_size: str = "",
     ) -> _ExternalPhotoGenerationOutcome:
+        resolver = getattr(self, "_resolve_external_image_api_endpoint", None)
+        if callable(resolver) and endpoint.get("provider_id"):
+            endpoint = resolver(endpoint)
+            unavailable = self._external_image_api_endpoint_unavailable_note(endpoint)
+            if unavailable:
+                return _ExternalPhotoGenerationOutcome("", unavailable)
         raw_paths = reference_image_paths
         if isinstance(raw_paths, str):
             raw_paths = (raw_paths,)

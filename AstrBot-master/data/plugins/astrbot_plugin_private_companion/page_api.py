@@ -1468,6 +1468,18 @@ class PrivateCompanionPageApi(
             "together_plugin": self._token_memory_plugin_payload(self._safe_together_plugin_token_usage_raw()),
             "partial": True,
         }
+        polish_bucket = usage.get("by_task", {}).get("final_reply_polish", {})
+        polish_recent = next(
+            (item for item in reversed(usage.get("recent", []))
+             if isinstance(item, dict) and item.get("task") == "final_reply_polish"),
+            {},
+        )
+        payload["final_reply_polish"] = {
+            "calls": self._int(polish_bucket.get("calls")),
+            "last": {key: polish_recent[key] for key in (
+                "time", "provider", "success", "error", "elapsed_ms",
+            ) if key in polish_recent},
+        }
         self._attach_multi_persona_token_stats(payload)
         return payload
 
@@ -6423,6 +6435,7 @@ class PrivateCompanionPageApi(
         custom_headers = str(endpoint.get("custom_headers") or "").replace("\r\n", "\n").replace("\r", "\n").strip()
         identity = json.dumps(
             [
+                str(endpoint.get("provider_id") or ""),
                 bool(endpoint.get("enabled", True)),
                 str(endpoint.get("platform") or "auto").strip().lower(),
                 str(endpoint.get("base_url") or "").strip().rstrip("/"),
@@ -6531,6 +6544,8 @@ class PrivateCompanionPageApi(
     def _image_api_endpoint_configuration_note(endpoint: dict[str, Any]) -> str:
         if not bool(endpoint.get("enabled", True)):
             return "该端点已停用"
+        if endpoint.get("provider_error"):
+            return "所选图片模型不可用，请检查提供商是否启用并重新选择"
         missing: list[str] = []
         if not str(endpoint.get("base_url") or "").strip():
             missing.append("API 地址")
@@ -6542,10 +6557,13 @@ class PrivateCompanionPageApi(
 
     def _troubleshooting_image_api_endpoints(self) -> list[dict[str, Any]]:
         getter = getattr(self.plugin, "_external_image_api_endpoint_queue", None)
-        if not callable(getter):
-            return []
         try:
-            endpoints = getter(include_incomplete=True, include_disabled=True)
+            if callable(getter):
+                endpoints = getter(include_incomplete=True, include_disabled=True)
+            else:
+                endpoints = self.plugin._normalize_external_image_api_endpoints(
+                    getattr(self.plugin, "external_image_api_endpoints", [])
+                )
         except Exception:
             return []
         items: list[dict[str, Any]] = []
@@ -6555,6 +6573,9 @@ class PrivateCompanionPageApi(
         return items
 
     def _troubleshooting_image_api_endpoint_summary(self, endpoint: dict[str, Any], index: int) -> dict[str, Any]:
+        resolver = getattr(self.plugin, "_resolve_external_image_api_endpoint", None)
+        if callable(resolver) and endpoint.get("provider_id"):
+            endpoint = resolver(endpoint)
         platform_labels = {
             "auto": "自动识别",
             "openai": "OpenAI 兼容",
@@ -6572,6 +6593,7 @@ class PrivateCompanionPageApi(
         enabled = bool(endpoint.get("enabled", True))
         return {
             "index": index,
+            "provider_id": str(endpoint.get("provider_id") or ""),
             "test_key": self._image_api_endpoint_test_key(endpoint),
             "name": self._single_line(endpoint.get("name"), 80) or f"在线 API {index + 1}",
             "enabled": enabled,
@@ -6718,6 +6740,9 @@ class PrivateCompanionPageApi(
                 endpoint_index = 0
             normalizer = getattr(self.plugin, "_normalize_external_image_api_endpoint", None)
             endpoint = normalizer(submitted_endpoint, index=endpoint_index) if callable(normalizer) else dict(submitted_endpoint)
+            resolver = getattr(self.plugin, "_resolve_external_image_api_endpoint", None)
+            if callable(resolver) and endpoint.get("provider_id"):
+                endpoint = resolver(endpoint)
             if not isinstance(endpoint, dict) or not endpoint:
                 return {"ok": False, "title": "在线图片 API 单独测试", "error": "提交的生图 API 配置无效"}
             summary = self._troubleshooting_image_api_endpoint_summary(endpoint, endpoint_index)
@@ -6725,7 +6750,12 @@ class PrivateCompanionPageApi(
             summaries = self._troubleshooting_image_api_endpoints()
             getter = getattr(self.plugin, "_external_image_api_endpoint_queue", None)
             try:
-                endpoints = getter(include_incomplete=True, include_disabled=True) if callable(getter) else []
+                if callable(getter):
+                    endpoints = getter(include_incomplete=True, include_disabled=True)
+                else:
+                    endpoints = self.plugin._normalize_external_image_api_endpoints(
+                        getattr(self.plugin, "external_image_api_endpoints", [])
+                    )
             except Exception:
                 endpoints = []
             if endpoint_index < 0 or endpoint_index >= len(endpoints) or endpoint_index >= len(summaries):
@@ -18864,6 +18894,7 @@ class PrivateCompanionPageApi(
 
     def _provider_settings(self) -> dict[str, str]:
         keys = [
+            "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID",
             "CONVERSATION_CHAT_PROVIDER_ID",
             "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID",
             "CONVERSATION_TASK_PROVIDER_ID",
@@ -18915,6 +18946,7 @@ class PrivateCompanionPageApi(
         if not values.get("FAST_RESPONSE_PROVIDER_ID"):
             values["FAST_RESPONSE_PROVIDER_ID"] = str(getattr(self.plugin, "fast_response_provider_id", "") or "")
         for key, attr in {
+            "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID": "conversation_simple_chat_provider_id",
             "CONVERSATION_CHAT_PROVIDER_ID": "conversation_chat_provider_id",
             "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID": "conversation_chat_fallback_provider_id",
             "CONVERSATION_TASK_PROVIDER_ID": "conversation_task_provider_id",
@@ -23139,6 +23171,16 @@ class PrivateCompanionPageApi(
             )
 
     def _apply_config_value(self, key: str, value: Any, overrides: dict[str, Any] | None = None) -> None:
+        if key == "enable_final_reply_polish":
+            enabled = self._normalize_bool_value(value)
+            self._set_config_value(key, enabled)
+            self.plugin.enable_final_reply_polish = enabled
+            return
+        if key == "FINAL_REPLY_POLISH_PROVIDER_ID":
+            provider = str(value or "").strip()
+            self._set_config_value(key, provider)
+            self.plugin.final_reply_polish_provider_id = provider
+            return
         if key in {"task_execution_engine", "codex_reasoning_effort"}:
             setattr(self.plugin, key, self._normalize_setting_value(key, value))
             return
@@ -23365,6 +23407,7 @@ class PrivateCompanionPageApi(
                 rebuild(reload_data=True)
             return
         attr_map = {
+            "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID": "conversation_simple_chat_provider_id",
             "CONVERSATION_CHAT_PROVIDER_ID": "conversation_chat_provider_id",
             "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID": "conversation_chat_fallback_provider_id",
             "CONVERSATION_TASK_PROVIDER_ID": "conversation_task_provider_id",

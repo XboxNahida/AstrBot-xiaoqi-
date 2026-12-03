@@ -22,6 +22,7 @@ from astrbot.core.star.star_handler import EventType, star_handlers_registry
 from astrbot.core.utils.session_lock import session_lock_manager
 
 from .delivery_media_history import capture_sequence, ordered_text
+from .final_reply_polish import polish_outbound_message
 from .helpers import _format_history_media_marker, _now_ts, _safe_float, _single_line
 
 _DELIVERY_TASK_LABELS = frozenset({"segmented_llm_remainder"})
@@ -255,20 +256,25 @@ class FinalResponsePersistenceCoordinator:
         if not callable(ledger.original_send):
             original_send = getattr(event, "send", None)
             if callable(original_send):
+                send_lock = asyncio.Lock()
+
                 async def tracked_send(message: Any, *args: Any, **kwargs: Any):
-                    try:
-                        send_result = await original_send(message, *args, **kwargs)
-                    except Exception as exc:
-                        # 适配器部分投递回执：只保存平台已确认内容，保留失败供调用方处理。
-                        confirmed = getattr(exc, "confirmed_delivery_chain", None)
-                        if isinstance(confirmed, (list, tuple)) and confirmed:
-                            await self.record(ledger.umo, confirmed)
-                        raise
-                    if send_result is not False:
-                        sent_chain = getattr(message, "chain", None)
-                        if isinstance(sent_chain, (list, tuple)) and sent_chain:
-                            await self.record(ledger.umo, sent_chain)
-                    return send_result
+                    async with send_lock:
+                        if not await polish_outbound_message(self.owner, event, message):
+                            return False
+                        try:
+                            send_result = await original_send(message, *args, **kwargs)
+                        except Exception as exc:
+                            # Record only platform-confirmed components on partial delivery.
+                            confirmed = getattr(exc, "confirmed_delivery_chain", None)
+                            if isinstance(confirmed, (list, tuple)) and confirmed:
+                                await self.record(ledger.umo, confirmed)
+                            raise
+                        if send_result is not False:
+                            sent_chain = getattr(message, "chain", None)
+                            if isinstance(sent_chain, (list, tuple)) and sent_chain:
+                                await self.record(ledger.umo, sent_chain)
+                        return send_result
 
                 ledger.original_send = original_send
                 setattr(event, "_private_companion_original_send", original_send)

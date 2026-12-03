@@ -42,8 +42,11 @@ class EventGate:
 
     def accept(self, event, now, *, dnd=False):
         event = dict(event)
-        if not event.get("manual") and now - event.get("created", now) > event.get("ttl", 60):
-            return None
+        event.setdefault("created", now)
+        if not event.get("manual") and now - event["created"] > event.get("ttl", 60):
+            if event.get("source") not in ("reminder", "reminders"):
+                return None
+            event["text"] = "延迟提醒：" + event.get("text", "")
         key = str(event.get("id", ""))
         if not event.get("manual") and key in self.seen:
             return None
@@ -56,12 +59,18 @@ class EventGate:
             return None
         return event
 
-    def flush(self):
+    def flush(self, now=None):
         if not self.pending:
             return None
-        rows = list(self.pending)
+        now = time.time() if now is None else now
+        # 定时待办保留补发；系统/闲置等状态只在有效期内展示。
+        rows = [row for row in self.pending
+                if row.get("source") in ("reminder", "reminders")
+                or now - row["created"] <= row.get("ttl", 60)]
         self.pending.clear()
+        if not rows:
+            return None
         summary = "；".join(row.get("text", "")[:80] for row in rows[-3:])
         return {"id": "dnd:" + str(time.monotonic_ns()), "source": "reminders", "manual": False,
-                    "action": "reminder", "priority": 60, "ttl": 60,
+                    "action": "reminder", "priority": 60, "ttl": 60, "created": now,
                     "text": f"免打扰期间共收到{len(rows)}条提醒：{summary}"}

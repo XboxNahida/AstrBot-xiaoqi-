@@ -20,6 +20,7 @@ def smart_runtime(original_config, tmp_path, monkeypatch, request):
     from original_runtime import create_runtime
     module = importlib.import_module("main_dynamic" if request.param == "dynamic" else "main")
     monkeypatch.setattr(module.GlobalHotkeyManager, "start", lambda self: None)
+    monkeypatch.setattr('smart_runtime.microphone_active', lambda: False)
     runtime = create_runtime(request.param, state_dir=tmp_path)
     runtime.controller.speaker.enabled = False
     yield runtime
@@ -220,16 +221,18 @@ def test_all_enabled_entries_share_compact_visual_request_rules(smart_runtime, m
     assert smart.policy.state["unknown_usage"] == 1
 
 
-def test_enabled_manual_obeys_budget_but_still_captures_immediately(smart_runtime, monkeypatch):
+def test_enabled_manual_does_not_capture_while_another_critique_is_inflight(smart_runtime, monkeypatch):
     smart = smart_runtime.controller.smart
     cfg = copy.deepcopy(smart.cfg)
     cfg.update(enabled=True, count_limit_enabled=True, hourly_limit=1)
+    cfg['event_settings']['daily_limit'] = 1
     smart.apply(cfg)
-    smart.policy.reserve({}, time.time(), kind="user")
+    # 新版主动聊天不占锐评额度；用真正的锐评占住最后1次。
+    smart.policy.reserve({}, time.time(), kind="manual")
     captured, called = [], []
     monkeypatch.setattr("smart_runtime.capture_screen_jpeg", lambda **kwargs: captured.append(True) or (b"jpeg", "YWJj"))
     monkeypatch.setattr(smart, "generate", lambda *args: called.append(True) or {"text": "不应调用"})
     # 模型配置在限额检查前有效，不以无关配置错误掩盖缺口。
     monkeypatch.setattr("smart_models.SmartModelClient.validate_configuration", lambda *args: None)
     assert not smart.request({"title": "手动测试"}, "manual")
-    assert captured and not called and len(smart.policy.state["calls"]) == 1
+    assert not captured and not called and len(smart.policy.state["calls"]) == 1

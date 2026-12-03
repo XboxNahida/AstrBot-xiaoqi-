@@ -125,7 +125,7 @@ def test_monitor_metric_switches_and_gap_reset():
     monitor.check({"cpu": 100, "memory": 99}, 0, cfg)
     events = monitor.check({"cpu": 100, "memory": 99}, 2, cfg)
     assert len(events) == 1 and "memory" in events[0]["id"]
-    assert set(events[0]) == {"id", "source", "text", "action", "priority", "ttl", "manual"}
+    assert set(events[0]) == {"id", "source", "text", "action", "priority", "ttl", "manual", "created"}
 
 
 def test_disabled_reminders_reenable_without_backfill():

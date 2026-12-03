@@ -52,11 +52,14 @@ class _OriginalControllerExtensions:
     features = None
     screenshot_qa = None
     desktop_control = None
+    live_voice = None
 
     def show_settings(self):
         self.settings_win.open_window()
 
     def _check_desktop_state(self):
+        if self.live_voice is not None and self.live_voice.busy:
+            return
         if self.desktop_control is not None and self.desktop_control.busy:
             return
         if self.smart is not None and self.smart.cfg["enabled"]:
@@ -67,6 +70,9 @@ class _OriginalControllerExtensions:
             super()._check_desktop_state()
 
     def trigger_manual_critique(self):
+        if self.live_voice is not None and self.live_voice.busy:
+            self.pet.show_critique('实时通话进行中，请结束后再请求锐评。')
+            return
         if self.desktop_control is not None and self.desktop_control.busy:
             return
         if self.voice_input is not None and self.voice_input.busy:
@@ -78,6 +84,9 @@ class _OriginalControllerExtensions:
                 super().trigger_manual_critique()
 
     def handle_user_reply(self, *args, **kwargs):
+        if self.live_voice is not None and self.live_voice.busy:
+            self.pet.show_critique('实时通话进行中，可直接说话；原文字互动请在通话结束后使用。')
+            return
         if self.desktop_control is not None and self.desktop_control.busy:
             return
         if self.voice_input is not None and self.voice_input.busy:
@@ -125,9 +134,10 @@ class _OriginalControllerExtensions:
 
             def tagged(*args, method=original_method, kind=source, parameters=signature, **kwargs):
                 generation = None
-                if self.smart is not None and self.smart.cfg["enabled"]:
+                if self.smart is not None and (self.smart.cfg["enabled"] or kind == 'passive'):
                     generation = self.smart.generation
-                    text = self.smart.generate_engine(parameters.bind(*args, **kwargs).arguments, kind)
+                    text = self.smart.generate_engine(parameters.bind(*args, **kwargs).arguments, kind,
+                        original_method=method if not self.smart.cfg['enabled'] else None)
                 else:
                     text = method(*args, **kwargs)
                 # 原worker按本条实际返回文字贴标签；智能调用使用原方法并自行按任务贴标签。
@@ -138,17 +148,25 @@ class _OriginalControllerExtensions:
             setattr(self.engine, name, tagged)
 
     def toggle_tts(self):
+        if self.config_mgr.save({"enable_tts": not self.speaker.enabled}) is False:
+            self.logger.error(self.config_mgr.last_save_error)
+            self.pet.show_critique(self.config_mgr.last_save_error)
+            return
         super().toggle_tts()
-        self.config_mgr.save({"enable_tts": self.speaker.enabled})
         self.settings_win.chk_tts.setChecked(self.speaker.enabled)
 
     def toggle_auto(self):
+        if self.config_mgr.save({"auto_mode": not self.auto_mode}) is False:
+            self.logger.error(self.config_mgr.last_save_error)
+            self.pet.show_critique(self.config_mgr.last_save_error)
+            return
         super().toggle_auto()
-        self.config_mgr.save({"auto_mode": self.auto_mode})
         self.settings_win.chk_auto.setChecked(self.auto_mode)
 
     def quit(self):
         self._closing = True
+        if self.live_voice is not None:
+            self.live_voice.close()
         if self.desktop_control is not None:
             self.desktop_control.close()
         if self.screenshot_qa is not None:
@@ -177,6 +195,8 @@ class OriginalRuntime:
 
     def shutdown(self):
         self.controller._closing = True
+        if self.controller.live_voice is not None:
+            self.controller.live_voice.close()
         if self.controller.desktop_control is not None:
             self.controller.desktop_control.close()
         if self.controller.screenshot_qa is not None:
@@ -199,18 +219,28 @@ class OriginalRuntime:
             timer.stop()
 
 
+def autostart_command(mode, root):
+    source = Path(__file__).parent
+    if getattr(sys, "frozen", False):
+        command = [sys.executable, "--mode", mode]
+        default_root = Path(sys.executable).parent
+    else:
+        command = [str(Path(sys.executable).with_name("pythonw.exe")), "-X", "utf8", str(source / "original_main.py"), "--mode", mode]
+        default_root = source
+    if Path(root).resolve() != default_root.resolve():
+        command.extend(["--state-dir", str(Path(root).resolve())])
+    return subprocess.list2cmdline(command)
+
+
 def create_runtime(mode="dynamic", *, state_dir=None):
     if mode not in ("classic", "dynamic"):
         raise ValueError("请选择经典版或动态版")
-    root = Path(state_dir or Path(__file__).parent)
+    default_root = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+    root = Path(state_dir or default_root)
     root.mkdir(parents=True, exist_ok=True)
     module = importlib.import_module("main_dynamic" if mode == "dynamic" else "main")
     if sys.platform == "win32":
-        source = Path(__file__).parent
-        command = [str(Path(sys.executable).with_name("pythonw.exe")), "-X", "utf8", str(source / "original_main.py"), "--mode", mode]
-        if root.resolve() != source.resolve():
-            command.extend(["--state-dir", str(root.resolve())])
-        module.ConfigManager().autostart_command = subprocess.list2cmdline(command)
+        module.ConfigManager().autostart_command = autostart_command(mode, root)
     module.GlobalHotkeyManager = GuiHotkeys
     base = module.DynamicPetController if mode == "dynamic" else module.DesktopPetController
     controller_class = type("ExtendedOriginalController", (_OriginalControllerExtensions, base), {})
@@ -252,6 +282,13 @@ def create_runtime(mode="dynamic", *, state_dir=None):
     controller.screenshot_qa = ScreenshotQA(controller, root)
     from desktop_control.runtime import DesktopControl
     controller.desktop_control = DesktopControl(controller, window.desktop_panel, root)
+    from live_voice.runtime import LiveController
+    controller.live_voice = LiveController(controller, window.live_panel)
+    window.settings_applied.connect(lambda: controller.live_voice.stop('原设置已更新，请重新开始通话。'))
+    window.extension.settings_saved.connect(lambda _cfg: controller.live_voice.stop('模型连接已更新，请重新开始通话。'))
+    live_action = QAction('🎙 实时语音…', tray.contextMenu())
+    live_action.triggered.connect(lambda _checked=False: controller.live_voice.open())
+    tray.contextMenu().insertAction(before_exit, live_action)
     bridge.link.desktop = controller.desktop_control
     window.extension.settings_saved.connect(lambda _cfg: controller.desktop_control.stop('模型或连接设置已更新，任务已停止。'))
     window.settings_applied.connect(lambda: controller.desktop_control.stop('原设置已更新，任务已停止。'))

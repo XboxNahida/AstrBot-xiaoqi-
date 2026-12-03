@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
 import sys
-from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.hooks import collect_all, collect_dynamic_libs
 
 BASE_DIR = os.path.abspath(SPECPATH)
 if BASE_DIR not in sys.path:
@@ -11,14 +11,21 @@ try:
 except Exception:
     VERSION = "1.5.2"
 
+from release_build import prepare_example
+
 datas = [
     (os.path.join(BASE_DIR, 'assets'), 'assets'),
-    (os.path.join(BASE_DIR, 'config.example.json'), '.'),
+    (str(prepare_example(BASE_DIR)), '.'),
 ]
 sounddevice_datas, sounddevice_binaries, sounddevice_hiddenimports = collect_all('sounddevice')
+automation_binaries = collect_dynamic_libs('uiautomation') if sys.platform == 'win32' else []
 datas += sounddevice_datas
 
 hiddenimports = [
+    'main',
+    'main_dynamic',
+    'PyQt6.QtWebEngineWidgets',
+    'markdown',
     'pynput',
     'sounddevice',
     *sounddevice_hiddenimports,
@@ -80,9 +87,9 @@ except ImportError:
     pass
 
 a = Analysis(
-    [os.path.join(BASE_DIR, 'main_dynamic.py')],
+    [os.path.join(BASE_DIR, 'original_main.py')],
     pathex=[BASE_DIR],
-    binaries=sounddevice_binaries,
+    binaries=sounddevice_binaries + automation_binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],

@@ -290,7 +290,7 @@ class DesktopLinkServer:
                     "device_id": device_id,
                     "server_time": time.time(),
                     "protocol": 1,
-                    "capabilities": ["records", "qa", "personas", "qa_info"],
+                    "capabilities": ["records", "qa", "personas", "qa_info", "interaction_daily"],
                 }
             )
             self._expire()

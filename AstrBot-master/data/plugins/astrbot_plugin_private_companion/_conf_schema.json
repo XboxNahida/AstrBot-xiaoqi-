@@ -4917,10 +4917,23 @@
     "type": "object",
     "hint": "插件功能通常会携带较多动态上下文，Token 缓存命中率可能较低，建议结合调用频率和预算合理规划模型。选择快速配置时只使用快速模型入口并隐藏细分分流；选择精准配置时使用各任务单独 Provider，快速模型入口不参与运行态。",
     "items": {
+      "enable_final_reply_polish": {
+        "description": "启用发送前最终润色",
+        "type": "bool",
+        "default": false,
+        "hint": "默认关闭。聊天模型生成完整回复后，额外调用一次独立润色模型，输入当前会话人格，润色后再进行语音转换、分段和发送。启用后等待完整回复；失败或空结果保留原文。"
+      },
+      "FINAL_REPLY_POLISH_PROVIDER_ID": {
+        "description": "最终语句润色模型",
+        "type": "string",
+        "default": "",
+        "_special": "select_provider",
+        "hint": "独立选择，不被集中主模型覆盖。仅在开启最终润色且已选择模型时调用；留空不调用。保留原文事实和含义，仅优化人格口吻与措辞。"
+      },
       "enable_conversation_model_routing": {
         "description": "启用聊天与后台任务分工",
         "type": "bool",
-        "hint": "由中枢判断闲聊、任务或混合意图。聊天主备不可选 GPT、Claude，可选 Gemini 或 DeepSeek；后台任务模型由你自由选择任意已启用 Provider。请先配置下面的独立模型，保存后完整重启 AstrBot。独立分工不受快速/精准模式覆盖。",
+        "hint": "由中枢判断闲聊、任务或混合意图。聊天主备与后台任务均可选择任意已启用的对话 Provider，包括 GPT、Claude、Gemini、Grok、DeepSeek。请先配置下面的独立模型。独立分工不受快速/精准模式覆盖。",
         "default": false
       },
       "enable_short_term_emotion": {
@@ -4928,6 +4941,13 @@
         "type": "bool",
         "hint": "按人格、会话和成员隔离，连续互动累积，安抚和时间缓和。人格决定敏感程度和表达，不固定台词；不修改长期关系。重启清空短期状态。",
         "default": false
+      },
+      "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID": {
+        "description": "简单聊天模型（可留空）",
+        "type": "string",
+        "hint": "简单聊天使用此模型，可用普通工具但不能调用Codex。附件先按内容分类，学术、解题、推导直接转主聊天；其他无法可靠处理时也可交接。失败依次回退主聊天、聊天备用，留空保持原链路。",
+        "default": "",
+        "_special": "select_provider"
       },
       "CONVERSATION_CHAT_PROVIDER_ID": {
         "description": "独立聊天模型（Gemini / Grok 等）",
@@ -4951,11 +4971,17 @@
         "_special": "select_provider"
       },
       "task_execution_engine": {
-        "description": "新GPT后台任务执行引擎",
+        "description": "后台任务执行引擎",
         "type": "string",
         "default": "codex",
         "options": ["codex", "native"],
-        "hint": "新GPT任务默认Codex；其他模型沿用原生；已有任务不迁移。此项不改变Gemini聊天模型。"
+        "hint": "接入独立路由的对话模型通过Codex执行，支持GPT、Claude、Gemini、Grok、DeepSeek等；已有任务不迁移。此项不改变前台聊天或桌面CCSwitch。"
+      },
+      "codex_route_manifest": {
+        "description": "后台独立CCSwitch路由清单",
+        "type": "string",
+        "default": "",
+        "hint": "宿主维护的本地路由清单路径，包含模型目标与工具目录。留空沿用原GPT直连方式。"
       },
       "codex_reasoning_effort": {
         "description": "Codex默认思考程度",

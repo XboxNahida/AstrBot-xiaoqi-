@@ -13,13 +13,13 @@ from PyQt6.QtGui import QFont, QIcon
 try:
     from update_checker import (
         UpdateChecker, GITHUB_REPO_OWNER, GITHUB_REPO_NAME,
-        extract_update_zip, launch_auto_installer
+        extract_update_zip, launch_auto_installer, AUTO_INSTALL_ENABLED, release_asset
     )
     from version import VERSION
 except ImportError:
     from gemini_desktop_pet.update_checker import (
         UpdateChecker, GITHUB_REPO_OWNER, GITHUB_REPO_NAME,
-        extract_update_zip, launch_auto_installer
+        extract_update_zip, launch_auto_installer, AUTO_INSTALL_ENABLED, release_asset
     )
     from gemini_desktop_pet.version import VERSION
 
@@ -30,7 +30,7 @@ class UpdateDialog(QDialog):
         self.current_version = f"{VERSION}-dynamic" if is_dynamic else VERSION
         self._is_auto_updating = False
         self._is_newer = False
-        self.checker = UpdateChecker(current_version=VERSION, parent=self)
+        self.checker = UpdateChecker(current_version=self.current_version, parent=self)
 
         self.setWindowTitle("哈Gemi · 检查更新与公告中心")
         self.setMinimumSize(680, 520)
@@ -170,7 +170,7 @@ class UpdateDialog(QDialog):
         self.btn_download.setEnabled(False)
         btn_bar.addWidget(self.btn_download)
 
-        self.btn_auto_update = QPushButton("⚡ 一键自动安装并重启", self)
+        self.btn_auto_update = QPushButton("⚡ 一键自动安装并重启" if AUTO_INSTALL_ENABLED else "📖 手动更新说明", self)
         self.btn_auto_update.clicked.connect(self._start_auto_update)
         self.btn_auto_update.setEnabled(False)
         btn_bar.addWidget(self.btn_auto_update)
@@ -200,12 +200,13 @@ class UpdateDialog(QDialog):
     def _on_check_finished(self, data: dict, is_newer: bool, err_msg: str):
         self.btn_check_again.setEnabled(True)
         if err_msg:
+            self.btn_auto_update.setEnabled(not AUTO_INSTALL_ENABLED)
             self.lbl_status.setText(f"❌ 检查更新失败: {err_msg}")
             self.text_browser.setHtml(f"""
                 <div style='padding:20px; color:#ff6b8b;'>
                     <h3>⚠️ 无法连接至 GitHub Releases 检查更新</h3>
                     <p>错误原因: {err_msg}</p>
-                    <p>请检查网络连接或稍后重试，也可以直接访问官方仓库：</p>
+                    <p>请检查网络连接或稍后重试，也可以直接访问当前扩展版仓库：</p>
                     <p><a href='https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}' style='color:#ff7aa6;'>https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}</a></p>
                 </div>
             """)
@@ -217,27 +218,7 @@ class UpdateDialog(QDialog):
         self.release_url = data.get("html_url", f"https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}/releases")
 
         # Find matching asset for download based on platform and edition
-        self.target_asset = None
-        target_edition = "Dynamic" if self.is_dynamic else "Classic"
-        target_platform = "windows" if sys.platform == "win32" else "macos"
-
-        # 1. Match both edition and platform
-        for asset in data.get("assets", []):
-            name_lower = asset.get("name", "").lower()
-            if target_edition.lower() in name_lower and target_platform in name_lower:
-                self.target_asset = asset
-                break
-
-        # 2. Match edition only if platform wasn't matched
-        if not self.target_asset:
-            for asset in data.get("assets", []):
-                name_lower = asset.get("name", "").lower()
-                if target_edition.lower() in name_lower:
-                    self.target_asset = asset
-                    break
-
-        if not self.target_asset and data.get("assets"):
-            self.target_asset = data["assets"][0]
+        self.target_asset = release_asset(data, dynamic=self.is_dynamic)
 
         self._is_newer = is_newer
         target_display = "动态版" if self.is_dynamic else "经典版"
@@ -270,6 +251,10 @@ class UpdateDialog(QDialog):
         </div>
         """
         self.text_browser.setHtml(full_html)
+        if not AUTO_INSTALL_ENABLED:
+            self.btn_auto_update.setText("📖 手动更新说明")
+            self.btn_auto_update.setEnabled(True)
+            self.btn_auto_update.setToolTip("当前扩展版暂停自动覆盖；请备份个人数据并在新目录验证更新。")
 
     def _markdown_to_html(self, text: str) -> str:
         """Converts basic markdown (headers, bullets, bold, links) into styled HTML."""
@@ -330,6 +315,11 @@ class UpdateDialog(QDialog):
         webbrowser.open(url)
 
     def _start_auto_update(self):
+        if not AUTO_INSTALL_ENABLED:
+            self._is_auto_updating = False
+            self.lbl_status.setText("请手动更新当前扩展版：备份配置和历史，在新目录验证后再迁移；不会自动覆盖。")
+            self._open_github_release()
+            return
         if not self.target_asset:
             self._open_github_release()
             return
@@ -399,6 +389,10 @@ class UpdateDialog(QDialog):
         self.checker.extract_asset_async(saved_path, extract_root)
 
     def _on_extract_ready(self, src_dir: str):
+        if not AUTO_INSTALL_ENABLED:
+            self._is_auto_updating = False
+            self.lbl_status.setText("自动覆盖安装已暂停，请备份配置后手动更新。")
+            return
         self.btn_auto_update.setEnabled(True)
         self.btn_download.setEnabled(True)
         self.btn_check_again.setEnabled(True)

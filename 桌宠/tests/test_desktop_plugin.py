@@ -148,7 +148,7 @@ async def test_pair_command_is_private_admin_only(plugin_module):
     assert encoded.startswith("desktop-link:")
     encoded = encoded.removeprefix("desktop-link:")
     data = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
-    assert data["url"] == "wss://localhost/desktop/ws"
+    assert data["url"] == "wss://101.33.213.18/desktop/ws"
     assert data["device_id"] == "pc-one"
     assert len(data["token"]) > 30
     await plugin.terminate()

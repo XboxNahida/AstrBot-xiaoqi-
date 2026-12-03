@@ -107,7 +107,7 @@ class DesktopLinkPlugin(Star):
                     yield event.plain_result("配对信息含设备密钥，请在私聊中执行。")
                     return
                 url = pairing_url(
-                    self.config.get("public_url", "https://localhost")
+                    self.config.get("public_url", "https://101.33.213.18")
                 )
                 paired = self.server.pair(
                     parts[1], parts[2] if len(parts) > 2 else parts[1]

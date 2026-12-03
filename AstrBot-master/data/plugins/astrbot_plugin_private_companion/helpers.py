@@ -719,7 +719,7 @@ def _strip_generated_reasoning_blocks(text: Any) -> str:
 
 
 _LEAKED_CHAT_EMOTION_CONTROL_PATTERN = re.compile(
-    r"(?i)(?<![\w`])\[(?:affectionate|shy|happy|sad|angry|calm|excited|surprised|"
+    r"(?i)(?<![A-Za-z0-9_`])\[(?:affectionate|shy|happy|sad|angry|calm|excited|surprised|"
     r"nervous|scared|worried|upset|frustrated|embarrassed|disgusted|moved|proud|"
     r"relaxed|grateful|confident|curious|confused|nostalgic|sleepy|thoughtful|"
     r"yawning|comforting|warm|softly|whispering|laughing|chuckling|sighing)\]"

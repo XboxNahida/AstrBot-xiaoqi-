@@ -24,6 +24,7 @@
   "gemini_tts_model": "gemini-3.8-flash-tts",
   "dynamic_fps": 15,
   "auto_mode": false,
+  "start_minimized": false,
   "target_height": 250,
   "comment_on_games": true,
   "comment_on_videos": true,

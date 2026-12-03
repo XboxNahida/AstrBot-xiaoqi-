@@ -121,15 +121,33 @@ class SmartModelClient:
                 "model": model, "timeout_seconds": timeout, 'stream_usage': cfg.get('api_stream_usage', True), "base_url": "https://generativelanguage.googleapis.com/v1beta" if gemini else cfg.get("custom_api_url", "https://openrouter.ai/api/v1")}
 
     def _context(self, info):
-        if not self.smart_cfg.get("context_enabled", True):
-            return ""
-        context = f"场景：{info.get('scene', 'desktop')}；窗口：{info.get('title', '')}；进程：{info.get('process', '')}"
+        context = f"场景：{info.get('scene', 'desktop')}；窗口：{str(info.get('title', ''))[:100]}；进程：{str(info.get('process', ''))[:60]}"
+        duration = info.get('window_observed_seconds')
+        context += f"\n窗口开启：已观测至少{max(0, int(duration))}秒" if isinstance(duration, (int, float)) else '\n窗口开启时长未知'
+        foreground = info.get('foreground_seconds')
+        if isinstance(foreground, (int, float)):
+            context += f"；连续前台{max(0, int(foreground))}秒"
+        programs = info.get('foreground_programs', [])
+        if programs:
+            context += '\n相关前台程序：' + '；'.join(
+                str(row.get('process', ''))[:60] + '/' + str(row.get('title', ''))[:80]
+                for row in programs[:5] if isinstance(row, dict))
+        if info.get('interaction'):
+            context += f"\n主人与桌宠互动：{info['interaction']}，本批{info.get('interaction_count', 1)}次"
+        if info.get('is_idle'):
+            context += '\n状态：刚确认挂机，本段只评论这一次，之后等待用户返回。'
+        if info.get('event_reason'):
+            context += '\n新事件：' + str(info['event_reason'])[:100]
+        # 必需事实不受“可选相关记忆”的开关或字符预算裁掉。
+        if not self.smart_cfg.get('context_enabled', True):
+            return context
         memory = getattr(self.original_controller.engine, "context_memory", None)
         if memory is not None:
             items = memory.get_recent_context(info.get("scene", "desktop"), info.get("title", ""), max_items=1)
             if items:
-                context += "\n相关记忆：" + str(items[0])
-        return context[:self.smart_cfg.get("context_chars", 400)]
+                allowance = max(0, self.smart_cfg.get('context_chars', 400) - len(context))
+                context += ("\n相关记忆：" + str(items[0]))[:allowance]
+        return context
 
     def generate(self, info: dict, image_b64: str | None, kind="passive", *, user_text="") -> dict:
         if kind != "summary" and (not isinstance(image_b64, str) or not image_b64.strip()):
@@ -158,6 +176,12 @@ class SmartModelClient:
             prompt = "结合当前截图自然开启一个话题，保留原人设及情绪标签。"
         elif kind == "manual":
             prompt = "立即锐评当前截图，保留原人设及情绪标签。"
+        elif kind == 'interaction':
+            prompt = '主人刚与你互动，请结合动作和当前截图回应主人，保留原人设及情绪标签。'
+        elif kind == 'idle':
+            prompt = '刚确认主人挂机，结合当前截图简短回应一次，保留原人设及情绪标签。'
+        if kind == 'passive' and self.smart_cfg.get('strategy') == 'events':
+            prompt += '若确实无新内容，仅返回[NO_COMMENT]。'
         context = "" if kind == "summary" else self._context(info)
         if kind == "summary":
             prompt = user_text
@@ -207,4 +231,8 @@ class SmartModelClient:
                     message += f"已用于思考{result['reasoning_tokens']} Token。"
                 message += "请调高总生成预算或选择支持关闭思考的模型；本次不自动重试。"
             raise SmartModelError(message, result) from error
+        if text.strip() == '[NO_COMMENT]':
+            result.update(text='', no_comment=True)
+        elif not text.strip():
+            raise SmartModelError('模型没有输出可用文字，本次不扣锐评额度', result)
         return result

@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 import config_manager
+import event_config
 
 
 class SmartSettingsStore:
@@ -16,6 +17,7 @@ class SmartSettingsStore:
     @staticmethod
     def defaults():
         return {
+            "strategy": "events", "event_settings": event_config.defaults(),
             "enabled": False, "events_enabled": True, "normalize_title": True,
             "debounce_enabled": True, "debounce_seconds": 45,
             "dedup_enabled": True, "dedup_minutes": 20,
@@ -50,6 +52,9 @@ class SmartSettingsStore:
         for key, value in defaults.items():
             if type(cfg.get(key)) is not type(value):
                 raise ValueError("智能配置类型不正确：" + key)
+        if cfg['strategy'] not in ('events', 'legacy'):
+            raise ValueError('请选择新版事件模式或旧版策略')
+        event_config.validate(cfg['event_settings'])
         bounds = {"debounce_seconds": (1, 600), "dedup_minutes": (1, 1440),
                   "cooldown_seconds": (1, 3600), "icebreaker_minutes": (1, 1440),
                   "context_chars": (50, 4000), "max_output_tokens": (64, 4096),
@@ -81,7 +86,7 @@ class SmartSettingsStore:
         cfg = self.defaults()
         if self.path.exists():
             data = json.loads(self.path.read_text(encoding="utf-8"))
-            cfg.update(data)
+            cfg = event_config.merge(cfg, data)
         self.validate(cfg)
         return cfg
 

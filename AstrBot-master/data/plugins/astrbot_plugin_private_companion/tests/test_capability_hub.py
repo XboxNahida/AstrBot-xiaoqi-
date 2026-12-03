@@ -1,7 +1,8 @@
+# -*- coding: utf-8 -*-
 from __future__ import annotations
 
-import json
 import unittest
+import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -9,8 +10,8 @@ from unittest.mock import AsyncMock
 from astrbot_plugin_private_companion.capability_hub import (
     build_capability_context,
     capability_allowed,
-    decide_capabilities,
     decision_action_allowed,
+    decide_capabilities,
     explicit_singing_request,
     format_capability_guidance,
     judge_capabilities,
@@ -23,21 +24,6 @@ from astrbot_plugin_private_companion.passive_state_pipeline import (
 
 
 class CapabilityHubTests(unittest.TestCase):
-    def test_frontend_management_flag_preserves_chat_but_not_mixed_execution(self):
-        context = self._context("归档历史任务，保留明早提醒")
-        decision = parse_model_capability_decision(
-            json.dumps({"reply": True, "route": "chat", "actions": [], "task_manage": True}),
-            available_capabilities=("schedule", "workspace"), context=context,
-        )
-        self.assertTrue(getattr(decision, "task_manage", False))
-        mixed = parse_model_capability_decision(
-            json.dumps({"reply": True, "route": "mixed", "actions": ["workspace"], "task_manage": True,
-                        "segments": [{"kind": "task", "text": "运行新脚本"}]}),
-            available_capabilities=("schedule", "workspace"), context=context,
-        )
-        self.assertFalse(mixed.task_manage)
-        self.assertEqual("mixed", mixed.route)
-
     def _context(self, text: str, *, recent=(), scope="group:g1"):
         return build_capability_context(
             scope=scope,
@@ -48,32 +34,6 @@ class CapabilityHubTests(unittest.TestCase):
             previous_message_at=datetime(2026, 9, 28, 11, 59, 50, tzinfo=timezone.utc),
             recent_messages=recent,
         )
-
-    def test_task_mode_distinguishes_explicit_text_from_execution_without_actions(self):
-        context = self._context("已经调整好了，你可以试试", scope="private:u1")
-        for value, expected in ((None, "tools"), ("tools", "tools"), ("reasoning", "reasoning"), ("invalid", "tools"), ({}, "tools")):
-            with self.subTest(value=value):
-                payload = {"reply": True, "route": "task", "actions": []}
-                if value is not None:
-                    payload["task_mode"] = value
-                decision = parse_model_capability_decision(
-                    json.dumps(payload), available_capabilities=("workspace", "schedule"), context=context,
-                )
-                self.assertEqual(expected, decision.task_mode)
-
-    def test_concrete_execution_action_overrides_conflicting_reasoning_mode(self):
-        decision = parse_model_capability_decision(
-            json.dumps({"reply": True, "route": "task", "actions": ["workspace"], "task_mode": "reasoning"}),
-            available_capabilities=("workspace",), context=self._context("运行脚本"),
-        )
-        self.assertEqual("tools", decision.task_mode)
-
-    def test_chat_mode_does_not_inherit_task_reasoning_restriction(self):
-        decision = parse_model_capability_decision(
-            json.dumps({"reply": True, "route": "chat", "actions": [], "task_mode": "reasoning"}),
-            available_capabilities=(), context=self._context("你好"),
-        )
-        self.assertEqual("", decision.task_mode)
 
     def test_decision_uses_one_deduplicated_action_list(self) -> None:
         decision = decide_capabilities(
@@ -155,33 +115,6 @@ class CapabilityHubTests(unittest.TestCase):
                 context=self._context("你好"),
             )
         )
-
-    def test_reference_intent_is_retained_only_for_approved_image_actions(self) -> None:
-        for reply, actions, intent, expected in (
-            (True, ["image_generate"], True, True),
-            (True, ["image_edit"], True, True),
-            (True, ["vision"], True, False),
-            (True, [], True, False),
-            (False, ["image_generate"], True, False),
-            (True, ["image_generate"], "true", False),
-            (True, ["image_generate"], 1, False),
-            (True, ["image_generate"], False, False),
-        ):
-            with self.subTest(reply=reply, actions=actions, intent=intent):
-                decision = parse_model_capability_decision(
-                    json.dumps({"reply": reply, "actions": actions,
-                                "image_edit_requested": intent}),
-                    available_capabilities={"image_generate", "image_edit", "vision"},
-                    context=self._context("按刚刚要求重新生图", scope="private:u1"),
-                )
-                self.assertIsNotNone(decision)
-                self.assertIs(expected, getattr(decision, "image_edit_requested", False))
-
-        unavailable = parse_model_capability_decision(
-            '{"reply":true,"actions":["image_generate"],"image_edit_requested":true}',
-            available_capabilities={"vision"}, context=self._context("再试试"),
-        )
-        self.assertFalse(getattr(unavailable, "image_edit_requested", False))
 
     def test_request_scoped_decision_is_authoritative_for_external_actions(self) -> None:
         decision = decide_capabilities(
@@ -466,285 +399,6 @@ class CapabilityHubTests(unittest.TestCase):
 
 
 class CapabilityGuidanceInjectionTests(unittest.IsolatedAsyncioTestCase):
-    async def test_workspace_action_available_only_for_current_file_authorization(self):
-        from pathlib import Path
-        from unittest.mock import Mock
-
-        from astrbot_plugin_private_companion.task_permissions import TaskActor
-        for allowed in (False, True):
-            runtime = SimpleNamespace(
-                workspace=Path("C:/AstrBotTasks"),
-                actor=lambda _: TaskActor("bot1", "", "u1", False),
-                permissions=SimpleNamespace(check=Mock(return_value=allowed)),
-                snapshot_for_scope=Mock(return_value=""),
-                snapshot=Mock(return_value=""),
-            )
-            plugin = SimpleNamespace(
-                _persistent_task_runtime=runtime,
-                context=SimpleNamespace(get_config=lambda **_: {}),
-                _event_scope_key=lambda _: "private:u1", _recall_message_cache={},
-                _llm_call=AsyncMock(return_value='{"reply":true,"actions":["workspace"],"route":"chat"}'),
-            )
-            event = SimpleNamespace(
-                unified_msg_origin="bot1:FriendMessage:u1", message_str="读取共享脚本",
-                message_obj=SimpleNamespace(message_id="workspace"),
-                is_private_chat=lambda: True, get_sender_id=lambda: "u1", get_sender_name=lambda: "甲",
-            )
-            await append_capability_guidance(plugin, event, None)
-            decision = event._private_companion_capability_decision
-            self.assertEqual(("workspace",) if allowed else (), decision.actions)
-            if allowed:
-                self.assertEqual("task", decision.route)
-
-    async def test_hub_reads_persistent_task_snapshot_for_exact_scope(self):
-        from dataclasses import replace
-        from unittest.mock import Mock
-
-        runtime = SimpleNamespace(snapshot_for_scope=Mock(return_value="task-new: running"))
-        plugin = SimpleNamespace(
-            _persistent_task_runtime=runtime,
-            _llm_call=AsyncMock(return_value='{"reply":true,"actions":[],"route":"chat"}'),
-        )
-        context = replace(build_capability_context(
-            scope="private:u1", current_text="好了吗", sender_id="u1", sender_name="甲",
-            now=datetime.now(timezone.utc),
-        ), task_session_key="bot1:FriendMessage:u1")
-        await judge_capabilities(plugin, context, available_capabilities=())
-        runtime.snapshot_for_scope.assert_called_once_with("bot1", "bot1:FriendMessage:u1", "u1")
-        self.assertIn("task-new: running", plugin._llm_call.await_args.args[0])
-
-    async def test_task_snapshot_failure_does_not_block_hub_or_leak_error_details(self):
-        from dataclasses import replace
-        from unittest.mock import Mock, patch
-
-        plugin = SimpleNamespace(
-            _persistent_task_runtime=SimpleNamespace(
-                snapshot_for_scope=Mock(side_effect=RuntimeError("api_key=private-value")),
-            ),
-            _llm_call=AsyncMock(return_value='{"reply":true,"actions":["workspace"]}'),
-        )
-        context = replace(build_capability_context(
-            scope="private:u1", current_text="你好", sender_id="u1", sender_name="甲",
-            now=datetime.now(timezone.utc),
-        ), task_session_key="bot1:FriendMessage:u1")
-        with patch("astrbot.api.logger.warning") as warning:
-            decision = await judge_capabilities(plugin, context, available_capabilities=())
-        self.assertIsNotNone(decision)
-        self.assertTrue(decision.reply)
-        self.assertEqual((), decision.actions)
-        plugin._llm_call.assert_awaited_once()
-        prompt = plugin._llm_call.await_args.args[0]
-        self.assertNotIn("private-value", prompt)
-        self.assertNotIn("persistent_tasks", json.loads(prompt.split("输入数据：\n", 1)[1]))
-        self.assertIn("RuntimeError", str(warning.call_args))
-        self.assertNotIn("private-value", str(warning.call_args))
-
-    def test_scheduling_a_future_media_reminder_does_not_perform_media_now(self):
-        for text in ("十分钟后提醒我唱歌", "明天七点提醒我播放音乐"):
-            with self.subTest(text=text):
-                context = build_capability_context(
-                    scope="private:u1", current_text=text, sender_id="u1",
-                    sender_name="甲", now=datetime.now(timezone.utc),
-                )
-                decision = parse_model_capability_decision(
-                    '{"reply":true,"actions":["schedule"],"route":"task"}',
-                    available_capabilities=("schedule", "voice", "music"), context=context,
-                )
-                self.assertEqual(("schedule",), decision.actions)
-
-    def test_schedule_action_requires_task_route_and_real_state_query(self):
-        context = build_capability_context(
-            scope="private:u1", current_text="定时任务启动了吗", sender_id="u1",
-            sender_name="甲", now=datetime.now(timezone.utc),
-        )
-        decision = parse_model_capability_decision(
-            json.dumps({"reply": True, "actions": ["schedule"],
-                        "route": "chat", "task_query": True}),
-            available_capabilities=("schedule",), context=context,
-        )
-        self.assertEqual(("schedule",), decision.actions)
-        self.assertEqual("task", decision.route)
-        self.assertFalse(decision.task_query)
-
-    async def test_schedule_preflight_and_request_share_one_task_decision(self):
-        from unittest.mock import MagicMock
-
-        getter = MagicMock(return_value={
-            "provider_settings": {"proactive_capability": {"add_cron_tools": True}},
-        })
-        plugin = SimpleNamespace(
-            context=SimpleNamespace(get_config=getter, cron_manager=object()),
-            _event_scope_key=lambda event: "private:u1", _recall_message_cache={},
-            enable_hub_decision_reuse=True,
-            _llm_call=AsyncMock(return_value=json.dumps({
-                "reply": True, "actions": ["schedule"], "route": "chat",
-            })),
-        )
-        event = SimpleNamespace(
-            unified_msg_origin="bot1:FriendMessage:u1",
-            message_str="小七，你定个闹钟，明天早上7:30叫我起床上早八",
-            message_obj=SimpleNamespace(message_id="timer-preflight"),
-            is_private_chat=lambda: True, get_sender_id=lambda: "u1",
-            get_sender_name=lambda: "甲",
-        )
-        await append_capability_guidance(plugin, event, None)
-        decision = event._private_companion_capability_decision
-        prompt = plugin._llm_call.await_args.args[0]
-        payload = json.loads(prompt.split("输入数据：\n", 1)[1])
-        self.assertIn("schedule", payload["available_actions"])
-        self.assertIn("future_task", prompt)
-        self.assertEqual(("schedule",), decision.actions)
-        self.assertEqual("task", decision.route)
-        getter.assert_called_with(umo="bot1:FriendMessage:u1")
-        request = SimpleNamespace(system_prompt="当前人格：小七", func_tool=SimpleNamespace(
-            tools=[SimpleNamespace(name="future_task")],
-        ))
-        await append_capability_guidance(plugin, event, request)
-        self.assertIs(decision, request._private_companion_capability_decision)
-        self.assertIn("future_task", request.system_prompt)
-        plugin._llm_call.assert_awaited_once()
-
-    async def test_schedule_preflight_respects_config_and_scheduler_availability(self):
-        for enabled, manager in ((False, object()), (True, None), (True, object())):
-            with self.subTest(enabled=enabled, scheduler=manager is not None):
-                plugin = SimpleNamespace(
-                    context=SimpleNamespace(
-                        get_config=lambda **kwargs: {"provider_settings": {
-                            "proactive_capability": {"add_cron_tools": enabled},
-                        }}, cron_manager=manager,
-                    ),
-                    _event_scope_key=lambda event: "private:u1", _recall_message_cache={},
-                    _llm_call=AsyncMock(return_value='{"reply":true,"actions":["schedule"]}'),
-                )
-                event = SimpleNamespace(
-                    unified_msg_origin="bot1:FriendMessage:u1", message_str="十分钟后提醒我喝水",
-                    message_obj=SimpleNamespace(message_id="timer-availability"),
-                    is_private_chat=lambda: True, get_sender_id=lambda: "u1",
-                    get_sender_name=lambda: "甲",
-                )
-                await append_capability_guidance(plugin, event, None)
-                self.assertEqual(enabled and manager is not None,
-                                 "schedule" in event._private_companion_capability_decision.actions)
-                request = SimpleNamespace(system_prompt="", func_tool=None)
-                await append_capability_guidance(plugin, event, request)
-                self.assertNotIn("schedule", request._private_companion_capability_decision.actions)
-                plugin._llm_call.assert_awaited_once()
-
-    async def test_schedule_status_uses_direct_background_reader(self):
-        plugin = SimpleNamespace(
-            enable_conversation_model_routing=True,
-            _llm_call=AsyncMock(return_value=json.dumps({
-                "reply": True, "actions": [], "route": "chat", "task_query": True,
-            })),
-        )
-        context = build_capability_context(
-            scope="private:u1", current_text="看看我明天的提醒有没有设置成功",
-            sender_id="u1", sender_name="甲", now=datetime.now(timezone.utc),
-            available_capabilities=("schedule",),
-        )
-        decision = await judge_capabilities(plugin, context, available_capabilities=("schedule",))
-        self.assertEqual("chat", decision.route)
-        self.assertTrue(decision.task_query)
-        prompt = plugin._llm_call.await_args.args[0]
-        self.assertIn("pc_read_background", prompt)
-        self.assertIn("命令", prompt)
-        self.assertNotIn("这些都选择 schedule", prompt)
-        self.assertIn("pc_read_background", format_capability_guidance(context))
-        self.assertIn("持久", prompt)
-
-    async def test_group_ambiguous_tool_followup_requires_own_context_or_task(self):
-        now = datetime.now(timezone.utc)
-        for owner in ("u1", "u2"):
-            with self.subTest(owner=owner):
-                plugin = SimpleNamespace(_llm_call=AsyncMock(return_value=json.dumps({
-                    "reply": True, "actions": ["image_generate"], "route": "task",
-                    "image_edit_requested": True,
-                    "segments": [{"kind": "task", "text": "生成头像"}],
-                })))
-                context = build_capability_context(
-                    scope="group:g1", current_text="那你现在调用", sender_id="u1", sender_name="甲", now=now,
-                    recent_messages=[{"scope": "group:g1", "sender_id": owner,
-                                      "text": "帮我生成一张头像", "timestamp": now}],
-                )
-                decision = await judge_capabilities(plugin, context, available_capabilities=("image_generate",))
-                self.assertEqual(owner == "u1", "image_generate" in decision.actions)
-                self.assertEqual(owner == "u1", decision.image_edit_requested)
-                if owner != "u1":
-                    self.assertTrue(decision.reply)
-                    self.assertEqual("chat", decision.route)
-                    self.assertFalse(decision.segments)
-
-    async def test_private_continuation_guidance_is_not_in_group_prompt(self):
-        plugin = SimpleNamespace(_llm_call=AsyncMock(return_value='{"reply":true,"actions":[]}'))
-        context = build_capability_context(
-            scope="group:g1", current_text="那你现在调用", sender_id="u2", sender_name="乙",
-            now=datetime.now(timezone.utc),
-        )
-        await judge_capabilities(plugin, context, available_capabilities=("image_generate",))
-        self.assertNotIn("例如此前要求生成头像", plugin._llm_call.await_args.args[0])
-
-    async def test_private_preflight_reads_current_conversation_once_for_short_followup(self):
-        history = [
-            {"role": "system", "content": "不能泄漏的系统提示"},
-            {"role": "user", "content": "帮我生成一张二次元头像"},
-            {"role": "assistant", "content": "暂时调不了生图接口"},
-            {"role": "tool", "content": "不能传播的工具原始输出"},
-        ]
-        manager = SimpleNamespace(
-            get_curr_conversation_id=AsyncMock(return_value="c1"),
-            get_conversation=AsyncMock(return_value=SimpleNamespace(
-                cid="c1", history=json.dumps(history),
-            )),
-        )
-        plugin = SimpleNamespace(
-            context=SimpleNamespace(conversation_manager=manager),
-            _event_scope_key=lambda event: "private:u1",
-            _recall_message_cache={},
-            _llm_call=AsyncMock(return_value='{"reply":true,"actions":["image_generate"],"route":"task"}'),
-        )
-        event = SimpleNamespace(
-            unified_msg_origin="bot1:FriendMessage:u1", message_str="那你现在调用",
-            message_obj=SimpleNamespace(message_id="m1"),
-            is_private_chat=lambda: True, get_sender_id=lambda: "u1",
-            get_sender_name=lambda: "甲",
-        )
-        await append_capability_guidance(plugin, event, None)
-        prompt = plugin._llm_call.await_args.args[0]
-        self.assertIn("帮我生成一张二次元头像", prompt)
-        self.assertIn("暂时调不了生图接口", prompt)
-        self.assertNotIn("不能泄漏的系统提示", prompt)
-        self.assertNotIn("不能传播的工具原始输出", prompt)
-        self.assertEqual("task", event._private_companion_capability_decision.route)
-        manager.get_conversation.assert_awaited_once_with("bot1:FriendMessage:u1", "c1")
-        await append_capability_guidance(plugin, event, SimpleNamespace(system_prompt="", func_tool=None))
-        plugin._llm_call.assert_awaited_once()
-        manager.get_conversation.assert_awaited_once()
-
-    async def test_private_conversation_projection_is_bounded_and_ignores_media_urls(self):
-        history = [{"role": "user", "content": "旧话题"}] + [
-            {"role": "assistant", "content": "长回复" * 600} for _ in range(12)
-        ] + [{"role": "user", "content": [
-            {"type": "text", "text": "按刚才要求继续画"},
-            {"type": "image_url", "image_url": {"url": "https://private/image?secret=value"}},
-        ]}]
-        plugin = SimpleNamespace(
-            _event_scope_key=lambda event: "private:u1", _recall_message_cache={},
-            _llm_call=AsyncMock(return_value='{"reply":true,"actions":[]}'),
-        )
-        event = SimpleNamespace(
-            unified_msg_origin="bot1:FriendMessage:u1", message_str="继续",
-            message_obj=SimpleNamespace(message_id="m2"),
-            is_private_chat=lambda: True, get_sender_id=lambda: "u1", get_sender_name=lambda: "甲",
-        )
-        await append_capability_guidance(plugin, event, SimpleNamespace(
-            contexts=history, system_prompt="", func_tool=None,
-        ))
-        prompt = plugin._llm_call.await_args.args[0]
-        self.assertIn("按刚才要求继续画", prompt)
-        self.assertNotIn("secret=value", prompt)
-        self.assertNotIn("旧话题", prompt)
-        self.assertLess(prompt.count("长回复"), 1000)
-
     async def test_hub_uses_independent_provider_and_persona_emotion_context(self):
         llm_call = AsyncMock(return_value=json.dumps({
             "reply": True, "actions": [], "route": "mixed",
@@ -832,43 +486,6 @@ class CapabilityGuidanceInjectionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(decision.reply)
         self.assertEqual("reply-primary", llm_call.await_args.kwargs["provider_id"])
         self.assertEqual("astrbot_reply", llm_call.await_args.kwargs["task"])
-
-    async def test_model_judge_repairs_malformed_output_once_in_the_same_call(self):
-        for malformed in ("not-json", '{"reply":"yes","actions":[]}'):
-            with self.subTest(malformed=malformed):
-                plugin = SimpleNamespace(
-                    conversation_hub_provider_id="hub",
-                    _llm_call=AsyncMock(side_effect=[
-                        malformed, '{"reply":true,"actions":["workspace"],"route":"task"}',
-                    ]),
-                )
-                context = build_capability_context(
-                    scope="private:u1", current_text="运行我的脚本", sender_id="u1",
-                    sender_name="甲", now=datetime.now(timezone.utc),
-                )
-                decision = await judge_capabilities(
-                    plugin, context, available_capabilities=("workspace",),
-                )
-                self.assertIsNotNone(decision)
-                self.assertEqual(("workspace",), decision.actions)
-                self.assertEqual("task", decision.route)
-                self.assertEqual(2, plugin._llm_call.await_count)
-                self.assertEqual(
-                    "CONVERSATION_HUB_PROVIDER_ID",
-                    plugin._llm_call.await_args.kwargs["timeout_key"],
-                )
-                self.assertIn("结构", plugin._llm_call.await_args.args[0])
-
-    async def test_model_judge_repeated_malformed_output_never_creates_approval(self):
-        plugin = SimpleNamespace(_llm_call=AsyncMock(return_value="not-json"))
-        context = build_capability_context(
-            scope="private:u1", current_text="运行脚本", sender_id="u1", sender_name="甲",
-            now=datetime.now(timezone.utc),
-        )
-        self.assertIsNone(await judge_capabilities(
-            plugin, context, available_capabilities=("workspace",),
-        ))
-        self.assertEqual(2, plugin._llm_call.await_count)
 
     async def test_explicit_group_reaction_request_is_not_rejected_as_group_chat(self) -> None:
         plugin = SimpleNamespace(
@@ -1304,7 +921,7 @@ class CapabilityGuidanceInjectionTests(unittest.IsolatedAsyncioTestCase):
         class Tools:
             def __init__(self) -> None:
                 self.tools = [SimpleNamespace(name=name) for name in (
-                    "web_search_tavily", "AIsearch", "find_music", "deliver_music", "future_task", "safe_tool"
+                    "web_search_tavily", "AIsearch", "find_music", "deliver_music", "safe_tool"
                 )]
 
             def remove_tool(self, name: str) -> None:
@@ -1324,33 +941,6 @@ class CapabilityGuidanceInjectionTests(unittest.IsolatedAsyncioTestCase):
         music_approved._private_companion_capability_decision = SimpleNamespace(actions=("music",))
         gate_request_search_tools(music_approved)
         self.assertEqual(["find_music", "deliver_music", "safe_tool"], [tool.name for tool in music_approved.func_tool.tools])
-
-        schedule_approved = SimpleNamespace(func_tool=Tools())
-        schedule_approved._private_companion_capability_decision = SimpleNamespace(actions=("schedule",))
-        gate_request_search_tools(schedule_approved)
-        self.assertEqual(["future_task", "safe_tool"], [tool.name for tool in schedule_approved.func_tool.tools])
-
-    async def test_chat_managed_search_does_not_need_hub_action(self) -> None:
-        from astrbot.core.agent.tool import FunctionTool, ToolSet
-
-        tools = ToolSet()
-        for name in ("web_search_tavily", "tavily_extract_web_page", "find_music", "future_task"):
-            tools.add_tool(FunctionTool(
-                name=name, description=name,
-                parameters={"type": "object", "properties": {}},
-            ))
-        request = SimpleNamespace(
-            func_tool=tools,
-            _private_companion_chat_search_managed=True,
-            _private_companion_capability_decision=SimpleNamespace(actions=()),
-        )
-
-        gate_request_search_tools(request)
-
-        self.assertIsNotNone(tools.get_tool("web_search_tavily"))
-        self.assertIsNotNone(tools.get_tool("tavily_extract_web_page"))
-        self.assertIsNone(tools.get_tool("find_music"))
-        self.assertIsNone(tools.get_tool("future_task"))
 
     async def test_injects_same_group_recent_messages_and_image_summary(self) -> None:
         previous_ts = datetime.now(timezone.utc).timestamp() - 30

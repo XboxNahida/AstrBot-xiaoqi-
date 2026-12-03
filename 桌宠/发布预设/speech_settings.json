@@ -1,0 +1,25 @@
+{
+  "engine": "openai",
+  "active_profile": "default",
+  "profiles": [
+    {
+      "id": "default",
+      "name": "我的语音模型",
+      "preset": "自定义 / 本机语音模型",
+      "provider": "openai",
+      "base_url": "https://api.xiaomimimo.com/v1",
+      "key": "",
+      "model": "mimo-v2.5-asr",
+      "models": [
+        "mimo-v2.5-asr",
+        "mimo-v2.5-tts",
+        "mimo-v2.5-tts-voiceclone",
+        "mimo-v2.5-tts-voicedesign",
+        "mimo-v2.6-flash",
+        "mimo-v2.6-pro",
+        "mimo-v2.6-pro-ultraspeed"
+      ],
+      "protocol": "auto"
+    }
+  ]
+}

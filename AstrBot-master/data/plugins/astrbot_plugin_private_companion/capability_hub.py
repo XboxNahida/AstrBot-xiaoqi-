@@ -159,6 +159,7 @@ class CapabilityDecision:
     task_mode: str = ""
     task_manage: bool = False
     media_managed_by_chat: bool = False
+    chat_complexity: str = "simple"
 
 
 def parse_model_capability_decision(
@@ -285,6 +286,11 @@ def parse_model_capability_decision(
         reason=reason,
         reply_candidate=reply_candidate,
         route=route,
+        chat_complexity="simple" if (
+            payload.get("chat_complexity") != "normal"
+            and (route == "chat" or (bool(actions) and set(actions) <= {"search", "image_generate", "image_edit"}))
+            and payload.get("task_manage") is not True
+        ) else "normal",
         emotion_event=emotion_event,
         estimated_seconds=estimated_seconds,
         segments=tuple(segments[:8]),
@@ -493,8 +499,27 @@ async def judge_capabilities(
         "reply=false 时必须为空字符串。只输出 JSON，不要 Markdown 或解释，格式："
         '{"reply":true,"actions":[],"tone":"自然简洁","emotion":"neutral",'
         '"reply_candidate":"回应的内容重点","merge_messages":false,"merge_event_ids":[],"route":"chat",'
-        '"estimated_seconds":0,"segments":[],'
+        '"chat_complexity":"simple","estimated_seconds":0,"segments":[],'
         '"image_edit_requested":false,"reason":"简短原因"}\n'
+        "同时判断chat_complexity=simple或normal，不另发判断请求。默认入口是轻度模型，优先simple，"
+        "它可用普通工具，并能在识别到复杂内容或无法解决时交给主模型，不需要中枢提前排除所有疑难。"
+        "日常聊天默认优先simple："
+        "闲聊接话、情绪回应、表达看法、普通建议、配置完成确认、常见使用说明、简单解释、"
+        "单一事实查询、普通搜索或已有媒体操作均可simple。提问、追问、出现技术名词、"
+        "历史话题复杂、后台有任务或多条消息合并，都不是本轮必须normal的理由。"
+        "只按本轮实际需要完成的工作判断：明确要求学术分析、解题推导、严谨证明、"
+        "深入方案审查、实际定位故障、修改代码、跨多材料分析、多步执行、Codex或任务管理时选normal。"
+        "普通纠正称呼/语气/偏好、要求换个说法仍simple；纠正事实推导或要求重做复杂工作才normal。"
+        "信息不全、指代不清、可能稍难或无法确定复杂度时仍先simple，不因不确定自动normal；"
+        "只有本轮明确需要前述深入工作时才normal，禁止仅凭历史话题或潜在难度升级。"
+        "结合近期上下文理解‘继续/这个/再试’，承接推导排错用normal，但不能把同话题的配置确认和日常追问一并判重。"
+        "例如‘我改好了’、‘这样平时怎么用’、‘换个说法我没听懂’通常simple；"
+        "‘继续推导刚才那题’、‘分析日志定位502并修改程序’用normal。reason简述本轮工作依据，"
+        "中枢不直接识图或读附件，不猜附件内容。带图片或文件时，若可见文字未明确要求复杂工作，"
+        "先选simple，由轻度模型识别附件类别；识别为学术、题目解答或推导就直接转主模型，"
+        "不以轻度模型自评能否解答为依据。可见文字已明确要求学术、推导等复杂工作则normal。"
+        "问句不必然复杂：简单常识或词义可simple，学术讨论、推导、证据比较及专业风险判断选normal。"
+        "复杂度不改变回复资格、用户授权或队列合并。\n"
         "输入数据：\n"
         + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     )

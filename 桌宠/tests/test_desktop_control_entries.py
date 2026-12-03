@@ -59,7 +59,7 @@ def test_hotkeys_default_unbound_and_binding_keeps_tab_indices(original_config, 
     from hotkey_config import DEFAULT_KEYS, KEY_LABELS, ConfiguredHotkeys
     from ui.original_settings import ExtendedSettingsWindow
 
-    for name in ('desktop', 'desktop_voice', 'desktop_stop'):
+    for name in ('desktop', 'desktop_voice', 'desktop_stop', 'input_lock'):
         assert DEFAULT_KEYS.get(name) == ''
         assert KEY_LABELS.get(name)
     monkeypatch.setattr(ConfiguredHotkeys, 'apply', lambda self, values, *a, **kw: setattr(self, 'bindings', values))
@@ -79,6 +79,10 @@ def test_hotkeys_default_unbound_and_binding_keeps_tab_indices(original_config, 
         for key in ('desktop', 'desktop_voice', 'desktop_stop'):
             manager.callbacks[key]()
         assert calls == ['open', 'voice', 'stop']
+        controller.features.command_received = SimpleNamespace(emit=calls.append)
+        assert 'input_lock' in window.hotkey_panel.controls
+        manager.callbacks['input_lock']()
+        assert calls[-1] == 'tools:toggle_input_lock'
     finally:
         window.hide()
         window.deleteLater()

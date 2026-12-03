@@ -2,7 +2,7 @@
 import math
 import time
 
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 from .events import action_key
@@ -11,6 +11,8 @@ from .motion_bounds import BodyBounds, frame_bounds
 
 
 class PetInteraction(QObject):
+    interacted = pyqtSignal(str)
+
     def __init__(self, pet, *, clock=None, blocked=None):
         super().__init__(pet)
         self.pet, self.cfg = pet, {}
@@ -27,6 +29,8 @@ class PetInteraction(QObject):
         self.sleep_key = None
         self.visual = None
         self._input_stamp = self._input_clock = 0.
+        self._plain_press = None
+        self._plain_moved = False
         self.timer = QTimer(self)
         self.timer.setInterval(16)
         self.timer.timeout.connect(self.tick)
@@ -116,7 +120,19 @@ class PetInteraction(QObject):
             self._launch(velocity, epoch)
 
     def eventFilter(self, watched, event):
-        if watched is not self.pet or self.closed or not self.cfg.get("enabled"):
+        if watched is not self.pet or self.closed:
+            return False
+        if not self.cfg.get('enabled'):
+            # 关闭物理只关闭运动，普通点击/拖动统计仍工作。
+            if event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick) and event.button() == Qt.MouseButton.LeftButton:
+                self._plain_press = event.globalPosition().toPoint()
+                self._plain_moved = False
+            elif event.type() == QEvent.Type.MouseMove and self._plain_press is not None:
+                self._plain_moved |= (event.globalPosition().toPoint() - self._plain_press).manhattanLength() >= QApplication.startDragDistance()
+            elif event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton and self._plain_press is not None:
+                moved = self._plain_moved or (event.globalPosition().toPoint() - self._plain_press).manhattanLength() >= QApplication.startDragDistance()
+                self._plain_press = None
+                self.interacted.emit('drag' if moved else 'click')
             return False
         kind = event.type()
         # 失焦只取消尚未松手的输入；已发射/排队发射的惯性继续完成。
@@ -180,6 +196,7 @@ class PetInteraction(QObject):
                     power = self.cfg.get("sling_power", 8.)
                     velocity = ((anchor.x() - point.x()) * power, (anchor.y() - point.y()) * power)
                     QTimer.singleShot(0, lambda: self._released(velocity, epoch))
+                    self.interacted.emit('sling')
                 elif hasattr(self.pet, "cycle_next_outfit"):
                     self.pet.feature_motion_input = False
                     self.pet.cycle_next_outfit()
@@ -190,6 +207,7 @@ class PetInteraction(QObject):
                 velocity = self.tracker.velocity(moment)
                 moved = self._moved
                 fling = moved and self.cfg.get("fling_enabled", True) and math.hypot(*velocity) >= 600
+                self.interacted.emit('fling' if fling else ('drag' if moved else 'click'))
                 if moved and not fling and self._target is not None:
                     target = point - self._offset
                     self._move(target.x(), target.y())

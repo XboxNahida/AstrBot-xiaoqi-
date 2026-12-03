@@ -3,6 +3,7 @@
 from PyQt6.QtWidgets import QLabel, QPushButton, QScrollArea
 
 from desktop_control.config import ControlStore
+from live_voice.config import LiveStore
 from pet_features.config import FeaturesStore
 from smart_config import SmartSettingsStore
 
@@ -10,6 +11,7 @@ from .action_settings import ActionLibraryPanel
 from .companion_settings import CompanionSettings
 from .desktop_control import ControlPanel
 from .features_settings import FeaturesSettingsPanel
+from .live_voice import LiveSettingsPanel
 from .settings_window import SettingsWindow
 from .smart_settings import SmartSettingsPanel
 
@@ -88,6 +90,13 @@ class ExtendedSettingsWindow(SettingsWindow):
         )
         self.desktop_tab = self.tabs.insertTab(self.extension_tab, self.desktop_panel, "桌面操作")
         self.extension_tab += 1
+        self.live_panel = LiveSettingsPanel(LiveStore(self.extension.store.path.with_name('live_voice_settings.json')))
+        live_scroll = QScrollArea()
+        live_scroll.setWidgetResizable(True)
+        live_scroll.setWidget(self.live_panel)
+        self.live_tab = self.tabs.insertTab(self.desktop_tab, live_scroll, '实时语音')
+        self.desktop_tab += 1
+        self.extension_tab += 1
         self._fixed_mode_controls = {
             control: (control.isEnabled(), control.toolTip())
             for control in (self.chk_auto, self.slider_cooldown, self.spin_cooldown,
@@ -105,6 +114,8 @@ class ExtendedSettingsWindow(SettingsWindow):
             self.smart_panel.refresh_profiles()
         if index == self.desktop_tab:
             self.desktop_panel.refresh_profiles()
+        if index == self.live_tab:
+            self.live_panel.refresh_personas()
 
     def _apply_smart_mode(self, config):
         enabled = config["enabled"]
@@ -125,7 +136,9 @@ class ExtendedSettingsWindow(SettingsWindow):
         self.activateWindow()
 
     def save_and_apply(self):
-        if hasattr(self, "hotkey_tab") and self.tabs.currentIndex() == self.hotkey_tab:
+        if hasattr(self, 'live_tab') and self.tabs.currentIndex() == self.live_tab:
+            self.live_panel.save_settings()
+        elif hasattr(self, "hotkey_tab") and self.tabs.currentIndex() == self.hotkey_tab:
             self.hotkey_panel.save_settings()
         elif hasattr(self, "desktop_tab") and self.tabs.currentIndex() == self.desktop_tab:
             self.desktop_panel.save_settings()

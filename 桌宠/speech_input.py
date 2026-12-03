@@ -62,6 +62,11 @@ class SpeechInputController(QObject):
         if self.closed:
             self.settled.emit(False)
             return
+        if getattr(getattr(original, 'live_voice', None), 'busy', False):
+            self.status('实时通话进行中，请先结束通话再使用原语音输入。')
+            self.destination = None
+            self.settled.emit(False)
+            return
         if original._voice_recording:
             self.finish()
             return

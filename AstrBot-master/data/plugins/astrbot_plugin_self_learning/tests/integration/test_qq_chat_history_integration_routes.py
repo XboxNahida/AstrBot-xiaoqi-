@@ -57,13 +57,13 @@ def _write_qce_export(root):
 def test_qq_chat_source_args_accepts_local_history_path():
     args = _qq_chat_source_args(
         {
-            "source_path": "PUBLIC_USER_HOME/chat",
+            "source_path": "C:/Users/example/chat",
             "payload": {"messages": []},
             "json_text": "[]",
         }
     )
 
-    assert args["source_path"] == "PUBLIC_USER_HOME/chat"
+    assert args["source_path"] == "C:/Users/example/chat"
     assert args["payload"] == {"messages": []}
     assert args["json_text"] == "[]"
 

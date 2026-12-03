@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 title Build Ha-Gemi Executable
 cd /d "%~dp0"
 
@@ -13,17 +14,16 @@ if exist ".venv\Scripts\python.exe" (
     set "PY_EXE=%LOCALAPPDATA%\Programs\Python\Python311\python.exe"
 )
 
-echo [INFO] Using compiler: %PY_EXE%
-"%PY_EXE%" -m PyInstaller HaGemi.spec --noconfirm --distpath dist --workpath build
+echo [信息] 使用构建环境：%PY_EXE%
+echo [信息] 默认构建动态扩展版；经典版请传入 --mode classic。
+"%PY_EXE%" -X utf8 release_build.py %*
 if errorlevel 1 (
     echo.
-    echo [ERROR] PyInstaller build failed!
+    echo [错误] 构建失败，未发布安装目录。
     pause
     exit /b 1
 )
 
-xcopy /E /I /Y "assets" "dist\Ha-Gemi\assets" >nul
-copy /Y "config.json" "dist\Ha-Gemi\config.json" >nul
 echo.
-echo [SUCCESS] Build finished! Executable is at dist\Ha-Gemi\Ha-Gemi.exe
+echo [完成] 新包已保存到上方打印的独立目录，未复制个人配置和历史。
 pause

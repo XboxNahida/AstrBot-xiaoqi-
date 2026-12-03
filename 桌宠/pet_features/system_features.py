@@ -7,7 +7,7 @@ from typing import ClassVar
 
 def event(identifier, source, text, action="reminder", priority=40):
     return {"id": identifier, "source": source, "text": text, "action": action,
-            "priority": priority, "ttl": 120, "manual": False}
+            "priority": priority, "ttl": 120, "manual": False, "created": time.time()}
 
 
 class PhraseBook:

@@ -30,5 +30,9 @@ def install_menu(pet, controller):
                 stop.triggered.connect(lambda _checked=False: getattr(
                     getattr(controller, 'desktop_control', None), 'stop', lambda: None)())
                 menu.insertAction(before, stop)
+                live = QAction('🎙 实时语音…', menu)
+                live.triggered.connect(lambda _checked=False: getattr(
+                    getattr(controller, 'live_voice', None), 'open', lambda: None)())
+                menu.insertAction(before, live)
         return menu
     pet._build_context_menu = build

@@ -22,6 +22,8 @@ class DesktopTools(QObject):
         self._last_position = None
         self._pressed = False
         self._closed = False
+        self.quick_locked = False
+        self._bubble_input_state = None
         self._rescue_action = None
         pet.installEventFilter(self)
         if tray is not None and tray.contextMenu() is not None:
@@ -42,7 +44,7 @@ class DesktopTools(QObject):
         previous = self.cfg
         self.cfg = dict(cfg_behavior)
         if (not self.cfg.get("enabled") or self.cfg.get("mode") != previous.get("mode")
-                or self.cfg.get("locked")):
+                or self.cfg.get("locked") or self.quick_locked):
             self._target = self._position = self._last_position = None
             self._rest_until = 0.
         enabled = self.cfg.get("enabled", False)
@@ -52,10 +54,32 @@ class DesktopTools(QObject):
             flags |= {"top": Qt.WindowType.WindowStaysOnTopHint, "bottom": Qt.WindowType.WindowStaysOnBottomHint}.get(self.cfg.get("layer", "top"), Qt.WindowType.Widget)
             if self.cfg.get("click_through", False):
                 flags |= Qt.WindowType.WindowTransparentForInput
+        if self.quick_locked:
+            flags |= Qt.WindowType.WindowTransparentForInput
         opacity = max(0., min(1., float(self.cfg.get("opacity", 100)) / 100)) if enabled else self._original_opacity
         self._window(flags, opacity)
+        self._sync_bubble_input(bool(flags & Qt.WindowType.WindowTransparentForInput))
         self.pet.feature_flipped = bool(enabled and self.cfg.get("facing") == "left")
         self.pet.update()
+
+    def _sync_bubble_input(self, passthrough):
+        bubble = getattr(self.pet, "bubble", None)
+        if bubble is None:
+            return
+        flag = Qt.WindowType.WindowTransparentForInput
+        attribute = Qt.WidgetAttribute.WA_TransparentForMouseEvents
+        if self._bubble_input_state is None or self._bubble_input_state[0] is not bubble:
+            self._bubble_input_state = (bubble, bool(bubble.windowFlags() & flag), bubble.testAttribute(attribute))
+        _, original_flag, original_attribute = self._bubble_input_state
+        desired_flag = passthrough or original_flag
+        # Qt创建顶层窗口时会据此属性补入穿透flag，恢复时必须先清属性。
+        bubble.setAttribute(attribute, passthrough or original_attribute)
+        if bool(bubble.windowFlags() & flag) != desired_flag:
+            geometry, visible = bubble.geometry(), bubble.isVisible()
+            bubble.setWindowFlag(flag, desired_flag)
+            bubble.setGeometry(geometry)
+            if visible:
+                bubble.show()
 
     def eventFilter(self, watched, event):
         if watched is self.pet:
@@ -74,8 +98,9 @@ class DesktopTools(QObject):
                     self._rest_until = self._clock() + self._rng.uniform(6, 14)
                 if kind != QEvent.Type.MouseButtonRelease:
                     self.pet.is_dragging = self.pet._dragging = False
-            if (kind == QEvent.Type.MouseMove and self.cfg.get("enabled")
-                    and self.cfg.get("locked") and event.buttons() & Qt.MouseButton.LeftButton):
+            if (kind == QEvent.Type.MouseMove
+                    and (self.quick_locked or (self.cfg.get("enabled") and self.cfg.get("locked")))
+                    and event.buttons() & Qt.MouseButton.LeftButton):
                 return True
         return False
 
@@ -89,7 +114,7 @@ class DesktopTools(QObject):
 
     def tick(self, elapsed_seconds=.1):
         mode = self.cfg.get("mode", "stationary")
-        if self._closed or not self.cfg.get("enabled") or mode not in ("walk", "follow") or self._busy() or self.cfg.get("locked"):
+        if self._closed or self.quick_locked or not self.cfg.get("enabled") or mode not in ("walk", "follow") or self._busy() or self.cfg.get("locked"):
             return
         if self._clock() < self._rest_until:
             return
@@ -145,6 +170,7 @@ class DesktopTools(QObject):
             self.pet.update()
 
     def rescue(self):
+        self.quick_locked = False
         interaction = getattr(self.pet, "feature_interaction", None)
         if interaction is not None:
             interaction.stop()
@@ -159,6 +185,7 @@ class DesktopTools(QObject):
     def close(self):
         if self._closed:
             return
+        self.quick_locked = False
         self.apply({"enabled": False})
         self._closed = True
         self.pet.removeEventFilter(self)

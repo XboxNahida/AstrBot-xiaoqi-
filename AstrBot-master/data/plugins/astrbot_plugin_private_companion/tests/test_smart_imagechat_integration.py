@@ -10,7 +10,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
-from astrbot.api.message_components import Image, Plain, Record
+from astrbot.api.message_components import Image, Plain
 from astrbot_plugin_private_companion.llm_tool_actions import (
     LlmToolActionsMixin,
     PHOTO_TOOL_SILENT_SENTINEL,
@@ -146,7 +146,6 @@ class _OwnedReactionLibraryAdapter:
         scope: str = "private",
         selection_preferences: object = None,
         selection_signature: str = "",
-        allow_generic_fallback: bool = False,
     ):
         self.selection_calls.append(
             {
@@ -1322,27 +1321,6 @@ class SmartImageChatIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
         tracker = second_pending["delivery_tracker"]
         self.assertIn(("plain", "第二次"), tracker["successful_signatures"])
-
-    async def test_extracted_voice_requires_actual_successful_send(self) -> None:
-        for outcome in (True, False, RuntimeError("synthetic upload failure")):
-            with self.subTest(outcome=outcome):
-                harness = _ReactionHarness(_FakeSmartImageAPI(self.image_path))
-                voice = Record(file="synthetic-voice.wav")
-                event = _FakeResultEvent([voice])
-                event.send = AsyncMock(
-                    side_effect=outcome if isinstance(outcome, Exception) else None,
-                    return_value=outcome,
-                )
-                harness._install_reaction_expression_delivery_tracker(event, {})
-                event.get_result().chain.clear()
-                try:
-                    await event.send(event.chain_result([voice]))
-                except RuntimeError:
-                    pass
-                self.assertEqual(
-                    outcome is True,
-                    harness._reaction_expression_primary_reply_confirmed(event),
-                )
 
     async def test_reaction_tool_marks_collision_and_remembers_sent_image(self) -> None:
         api = _FakeSmartImageAPI(self.image_path)

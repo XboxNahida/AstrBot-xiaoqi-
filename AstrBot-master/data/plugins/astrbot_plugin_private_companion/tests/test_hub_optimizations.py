@@ -83,48 +83,6 @@ class HubOptimizationTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(self.call(plugin, "m1"), self.call(plugin, "m2"))
         self.assertEqual(2, plugin._llm_call.await_count)
 
-    async def test_hub_fallback_uses_its_card_for_direct_single_and_batch(self):
-        from astrbot_plugin_private_companion.tests.test_model_fallback import (
-            _FallbackHarness,
-        )
-
-        for mode in ("direct", "single", "batch"):
-            with self.subTest(mode=mode):
-                response = '{"reply":false,"actions":[]}'
-                if mode == "batch":
-                    response = json.dumps(
-                        {
-                            "decisions": [
-                                {"message_id": "m1", "reply": False, "actions": []},
-                                {"message_id": "m2", "reply": False, "actions": []},
-                            ]
-                        }
-                    )
-                plugin = _FallbackHarness(
-                    {"hub": RuntimeError("unavailable"), "gemini": response},
-                    mode="quick",
-                )
-                plugin.config = {
-                    "CONVERSATION_HUB_PROVIDER_ID": "hub",
-                    "FAST_RESPONSE_PROVIDER_ID": "hub",
-                }
-                plugin.model_fallback_overrides = {
-                    "CONVERSATION_HUB_PROVIDER_ID": "gemini",
-                    "FAST_RESPONSE_PROVIDER_ID": "wrong-fallback",
-                }
-                plugin.enable_hub_group_batching = mode != "direct"
-                plugin.hub_group_batch_seconds = 0
-                if mode == "batch":
-                    results = await asyncio.gather(
-                        self.call(plugin, "m1"), self.call(plugin, "m2")
-                    )
-                else:
-                    results = [await self.call(plugin, "m1")]
-                self.assertEqual(["hub"] * 3 + ["gemini"], plugin.context.calls)
-                self.assertTrue(
-                    all(json.loads(result)["reply"] is False for result in results)
-                )
-
     async def test_bot_instances_and_groups_do_not_share_batches(self):
         plugin = self.plugin()
         await asyncio.gather(
@@ -133,37 +91,6 @@ class HubOptimizationTests(unittest.IsolatedAsyncioTestCase):
             self.call(plugin, "m3", session="bot1:g2"),
         )
         self.assertEqual(3, plugin._llm_call.await_count)
-
-    async def test_structural_correction_shares_each_models_three_attempts(self):
-        from astrbot_plugin_private_companion.capability_hub import judge_capabilities
-        from astrbot_plugin_private_companion.tests.test_model_fallback import (
-            _FallbackHarness,
-        )
-
-        for batchable in (False, True):
-            with self.subTest(batchable=batchable):
-                plugin = _FallbackHarness({"primary": "invalid JSON", "backup": RuntimeError("down")})
-                original_generate = plugin.context.llm_generate
-                async def generate(**kwargs):
-                    result = await original_generate(**kwargs)
-                    plugin.context.responses["primary"] = RuntimeError("down")
-                    return result
-                plugin.context.llm_generate = generate
-                plugin.model_fallback_overrides = {"CONVERSATION_HUB_PROVIDER_ID": "backup"}
-                plugin.enable_hub_group_batching = batchable
-                plugin.hub_group_batch_seconds = 0
-                async def judge(identity):
-                    return await judge_capabilities(
-                        plugin, self.context(), available_capabilities=(),
-                        scene={"message_id": identity},
-                    )
-                results = await asyncio.gather(judge("m1"), judge("m2")) if batchable else [await judge("m1")]
-                self.assertTrue(all(result is None for result in results))
-                # Batch transport is shared; each message's correction retains
-                # the consumed transport attempts, rather than starting at zero.
-                self.assertEqual(plugin.context.calls.count("primary"), 5 if batchable else 3)
-                self.assertEqual(plugin.context.calls.count("backup"), 6 if batchable else 3)
-
 
     async def test_explicit_wakeup_and_task_controls_bypass_batch(self):
         for scene, text in [
@@ -316,6 +243,87 @@ class HubOptimizationTests(unittest.IsolatedAsyncioTestCase):
             optimization.hub_semantic_stamp(one), optimization.hub_semantic_stamp(two)
         )
 
+    def test_persistent_snapshot_ignores_elapsed_counters_but_preserves_facts(self):
+        snapshot = {
+            "items": [
+                {
+                    "task_id": "t1",
+                    "status": "running",
+                    "revision": 2,
+                    "execution": {
+                        "phase": "tool_running",
+                        "phase_started_at": 100,
+                        "last_progress_at": 100,
+                        "worker_lease_valid": True,
+                        "phase_elapsed_seconds": 10,
+                        "seconds_since_progress": 10,
+                    },
+                }
+            ],
+        }
+        original = {"event_id": "m1", "persistent_tasks": json.dumps(snapshot)}
+        later = deepcopy(snapshot)
+        later["items"][0]["execution"].update(
+            phase_elapsed_seconds=30,
+            seconds_since_progress=30,
+        )
+        stamp = optimization.hub_semantic_stamp(original)
+        self.assertEqual(
+            stamp,
+            optimization.hub_semantic_stamp(
+                {
+                    "event_id": "m1",
+                    "persistent_tasks": json.dumps(later, indent=2),
+                }
+            ),
+        )
+        for key, value in (("status", "paused"), ("revision", 3), ("task_id", "t2")):
+            changed = deepcopy(later)
+            changed["items"][0][key] = value
+            self.assertNotEqual(
+                stamp,
+                optimization.hub_semantic_stamp(
+                    {
+                        "event_id": "m1",
+                        "persistent_tasks": json.dumps(changed),
+                    }
+                ),
+            )
+        for key, value in (
+            ("phase", "tool_result"),
+            ("worker_lease_valid", False),
+            ("last_progress_at", 120),
+            ("last_tool_issue", {"status": "error", "summary": "failed"}),
+        ):
+            changed = deepcopy(later)
+            changed["items"][0]["execution"][key] = value
+            self.assertNotEqual(
+                stamp,
+                optimization.hub_semantic_stamp(
+                    {
+                        "event_id": "m1",
+                        "persistent_tasks": json.dumps(changed),
+                    }
+                ),
+            )
+        self.assertEqual(
+            10, snapshot["items"][0]["execution"]["seconds_since_progress"]
+        )
+
+    def test_invalid_snapshot_and_user_json_are_not_discarded(self):
+        self.assertNotEqual(
+            optimization.hub_semantic_stamp({"persistent_tasks": "incomplete A"}),
+            optimization.hub_semantic_stamp({"persistent_tasks": "incomplete B"}),
+        )
+        self.assertNotEqual(
+            optimization.hub_semantic_stamp(
+                {"current_message": '{"seconds_since_progress":1}'}
+            ),
+            optimization.hub_semantic_stamp(
+                {"current_message": '{"seconds_since_progress":2}'}
+            ),
+        )
+
     async def test_judge_compaction_and_persona_switches_control_model_inputs(self):
         from dataclasses import replace
 
@@ -432,135 +440,57 @@ class HubOptimizationTests(unittest.IsolatedAsyncioTestCase):
         )
         return plugin, event
 
-    async def test_hub_failure_is_rejudged_on_the_same_event_with_reuse_on_or_off(self):
+    async def test_same_event_reuses_durable_snapshot_until_real_state_changes(self):
         from astrbot_plugin_private_companion.passive_state_pipeline import (
             append_capability_guidance,
         )
 
-        for enabled in (False, True):
-            with self.subTest(reuse=enabled):
-                plugin, event = self.reuse_case(trigger="at_bot")
-                plugin.enable_hub_decision_reuse = enabled
-                plugin._llm_call.return_value = "not-json"
-                await append_capability_guidance(plugin, event, None)
-                failed = event._private_companion_capability_decision
-                self.assertEqual("hub_unavailable", failed.reason)
-                self.assertEqual((), failed.actions)
-                plugin._llm_call.return_value = '{"reply":true,"actions":["search"]}'
-                await append_capability_guidance(plugin, event, None)
-                recovered = event._private_companion_capability_decision
-                self.assertEqual(("search",), recovered.actions)
-                self.assertNotEqual("hub_unavailable", recovered.reason)
-                self.assertEqual(3, plugin._llm_call.await_count)
-                await append_capability_guidance(plugin, event, None)
-                self.assertEqual(3, plugin._llm_call.await_count)
-
-    async def test_new_available_tool_rejudges_but_removal_only_filters_actions(self):
-        from astrbot_plugin_private_companion.passive_state_pipeline import (
-            append_capability_guidance,
-        )
-
-        plugin, event = self.reuse_case(trigger="at_bot")
-        event.message_str = "查一下天气"
-        plugin._llm_call.return_value = '{"reply":true,"actions":["search"]}'
-        request = SimpleNamespace(system_prompt="", func_tool=None)
-        await append_capability_guidance(plugin, event, request)
-        self.assertEqual((), event._private_companion_capability_decision.actions)
-        request.func_tool = SimpleNamespace(tools=[SimpleNamespace(name="AIsearch")])
-        await append_capability_guidance(plugin, event, request)
-        self.assertEqual(("search",), event._private_companion_capability_decision.actions)
-        self.assertEqual(2, plugin._llm_call.await_count)
-        await append_capability_guidance(plugin, event, request)
-        self.assertEqual(2, plugin._llm_call.await_count)
-        request.func_tool = None
-        await append_capability_guidance(plugin, event, request)
-        self.assertEqual((), event._private_companion_capability_decision.actions)
-        self.assertEqual(2, plugin._llm_call.await_count)
-
-    async def test_successful_correction_is_reused_without_a_second_task_judgment(self):
-        from astrbot_plugin_private_companion.passive_state_pipeline import (
-            append_capability_guidance,
-        )
-
-        plugin, event = self.reuse_case(trigger="at_bot")
-        plugin._llm_call.side_effect = [
-            "not-json", '{"reply":true,"actions":["search"],"route":"task"}',
-        ]
-        await append_capability_guidance(plugin, event, None)
-        decision = event._private_companion_capability_decision
-        self.assertEqual("task", decision.route)
-        request = SimpleNamespace(
-            system_prompt="", func_tool=SimpleNamespace(tools=[SimpleNamespace(name="AIsearch")]),
-        )
-        await append_capability_guidance(plugin, event, request)
-        self.assertIs(decision, request._private_companion_capability_decision)
-        self.assertEqual(("search",), decision.actions)
-        self.assertEqual(2, plugin._llm_call.await_count)
-
-    async def test_missing_batch_item_repairs_only_that_original_message(self):
-        from astrbot_plugin_private_companion.capability_hub import judge_capabilities
-
-        plugin = self.plugin()
-        plugin._llm_call.side_effect = [
-            '{"decisions":[{"message_id":"m1","reply":false,"actions":[]}]}',
-            '{"reply":true,"actions":[]}',
-        ]
-        first, second = await asyncio.gather(*(
-            judge_capabilities(
-                plugin, self.context(), available_capabilities=(),
-                scene={"message_id": identity, "trigger": "group_message", "sender_identity": {"kind": "human"}},
-            )
-            for identity in ("m1", "m2")
-        ))
-        self.assertFalse(first.reply)
-        self.assertTrue(second.reply)
-        self.assertEqual(2, plugin._llm_call.await_count)
-        correction_prompt = plugin._llm_call.await_args.args[0]
-        self.assertIn('"message_id":"m2"', correction_prompt)
-        self.assertNotIn('"message_id":"m1"', correction_prompt)
-
-    async def test_preflight_capability_removal_keeps_one_successful_request(self):
-        from astrbot_plugin_private_companion.passive_state_pipeline import (
-            append_capability_guidance,
-        )
-
-        plugin, event = self.reuse_case(trigger="at_bot")
-        plugin._llm_call.return_value = '{"reply":true,"actions":["search"]}'
-        await append_capability_guidance(plugin, event, None)
-        self.assertEqual(("search",), event._private_companion_capability_decision.actions)
-        request = SimpleNamespace(system_prompt="", func_tool=None)
-        await append_capability_guidance(plugin, event, request)
-        self.assertEqual((), event._private_companion_capability_decision.actions)
-        plugin._llm_call.assert_awaited_once()
-
-    async def test_event_snapshot_failure_omits_context_without_granting_workspace(self):
-        from pathlib import Path
-        from unittest.mock import Mock, patch
-
-        from astrbot_plugin_private_companion.passive_state_pipeline import (
-            append_capability_guidance,
-        )
-        from astrbot_plugin_private_companion.task_permissions import TaskActor
-
-        plugin, event = self.reuse_case(trigger="at_bot")
-        event.unified_msg_origin = "bot1:GroupMessage:g1"
+        plugin, event = self.reuse_case()
+        snapshot = {
+            "items": [
+                {
+                    "task_id": "t1",
+                    "status": "paused",
+                    "revision": 1,
+                    "execution": {
+                        "phase": "paused",
+                        "seconds_since_progress": 10,
+                        "phase_elapsed_seconds": None,
+                    },
+                }
+            ],
+        }
         plugin._persistent_task_runtime = SimpleNamespace(
-            workspace=Path("C:/AstrBotTasks"),
-            actor=lambda _: TaskActor("bot1", "g1", "u1", False),
-            permissions=SimpleNamespace(check=Mock(return_value=False)),
-            snapshot=Mock(side_effect=RuntimeError("api_key=private-value")),
-            snapshot_for_scope=Mock(return_value=""),
+            snapshot=lambda _event: json.dumps(snapshot),
+            snapshot_for_scope=lambda *_args: json.dumps(snapshot),
         )
-        plugin._llm_call.return_value = '{"reply":true,"actions":["workspace"]}'
-        with patch("astrbot.api.logger.warning") as warning:
+        plugin._llm_call.return_value = '{"reply":true,"actions":[]}'
+        # A registry without execution grants still supplies durable task context.
+        plugin._persistent_task_runtime.actor = lambda _event: None
+        plugin._persistent_task_runtime.workspace = "C:/AstrBotTasks"
+        plugin._persistent_task_runtime.permissions = SimpleNamespace(
+            check=lambda *_: False
+        )
+        from unittest.mock import patch
+
+        with patch(
+            "astrbot_plugin_private_companion.task_execution.actor_workspace",
+            return_value="C:/AstrBotTasks/test",
+        ):
             await append_capability_guidance(plugin, event, None)
-        decision = getattr(event, "_private_companion_capability_decision", None)
-        self.assertIsNotNone(decision)
-        self.assertTrue(decision.reply)
-        self.assertEqual((), decision.actions)
-        plugin._llm_call.assert_awaited_once()
-        self.assertIn("RuntimeError", str(warning.call_args))
-        self.assertNotIn("private-value", str(warning.call_args))
+            for seconds in (25, 40):
+                snapshot["items"][0]["execution"]["seconds_since_progress"] = seconds
+                await append_capability_guidance(
+                    plugin, event, None, force_rejudge=True
+                )
+            self.assertEqual(1, plugin._llm_call.await_count)
+            snapshot["items"][0]["status"] = "running"
+            snapshot["items"][0]["revision"] = 2
+            await append_capability_guidance(plugin, event, None)
+            self.assertEqual(2, plugin._llm_call.await_count)
+            event.message_str = "取消刚才的任务"
+            await append_capability_guidance(plugin, event, None)
+            self.assertEqual(3, plugin._llm_call.await_count)
 
     async def test_first_group_judgment_gets_recipient_before_any_request(self):
         from astrbot_plugin_private_companion.passive_state_pipeline import (

@@ -21,6 +21,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ui.event_settings import EventSettingsWidget, NoWheelComboBox, NoWheelSpinBox, fold
+
 # 数值范围与 smart_config 的存储校验保持一致，所有数值均可键盘输入。
 _BOUNDS = {
     "debounce_seconds": (1, 600, " 秒"), "dedup_minutes": (1, 1440, " 分钟"),
@@ -75,9 +77,14 @@ _GROUPS = (
     )),
 )
 _SOURCES = {
-    "user": "主动文字或语音互动", "manual": "手动立即锐评", "passive": "自主场景观察",
+    "user": "主动文字或语音互动", "manual": "手动立即锐评", "passive": "自主观察、鼠标互动与首次挂机",
     "icebreaker": "自主破冰", "greeting": "问候与本地状态提示", "cloud": "云端通知", "reminder": "更新提醒",
 }
+
+
+class NoWheelTimeEdit(QTimeEdit):
+    def wheelEvent(self, event):
+        event.ignore()
 
 
 class SmartSettingsPanel(QWidget):
@@ -91,8 +98,48 @@ class SmartSettingsPanel(QWidget):
         self.controls = {}
         self._devices_loaded = False
         root = QVBoxLayout(self)
+        self.controls['enabled'] = self._make_control('enabled', '启用智能陪伴（新旧策略共用总开关）')
+        root.addWidget(self.controls['enabled'])
+        strategy = NoWheelComboBox()
+        strategy.addItem('新版事件互动（推荐）', 'events')
+        strategy.addItem('旧版智能策略', 'legacy')
+        strategy.setCurrentIndex(strategy.findData(self.config['strategy']))
+        strategy.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        strategy.setMinimumWidth(0)
+        self.controls['strategy'] = strategy
+        root.addWidget(strategy)
+        self.controls['event_settings'] = EventSettingsWidget(self.config['event_settings'], self.save_settings)
+        root.addWidget(self.controls['event_settings'])
+        shared_keys = {'meeting_enabled', 'dnd_enabled', 'dnd_schedule_enabled', 'dnd_start', 'dnd_end'}
+        shared = QGroupBox('免打扰与会议（新旧共用）')
+        shared_form = QFormLayout(shared)
+        shared_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        for key, label in _GROUPS[0][1]:
+            if key in shared_keys:
+                control = self._make_control(key, label)
+                self.controls[key] = control
+                if isinstance(control, QCheckBox):
+                    shared_form.addRow(control)
+                else:
+                    shared_form.addRow(label, control)
+        root.addWidget(shared)
+        guard_keys = {'token_limit_enabled', 'daily_tokens', 'backoff_enabled', 'backoff_minutes'}
+        guards = QGroupBox('Token预算与旧版失败保护')
+        guard_form = QFormLayout(guards)
+        guard_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        for key, label in _GROUPS[2][1]:
+            if key in guard_keys:
+                if key in ('backoff_enabled', 'backoff_minutes'):
+                    label += '（仅旧版策略）'
+                control = self._make_control(key, label)
+                self.controls[key] = control
+                if isinstance(control, QCheckBox):
+                    guard_form.addRow(control)
+                else:
+                    guard_form.addRow(label, control)
+        root.addWidget(guards)
         self._note(root, "智能模式启用并保存后，原固定间隔巡逻与自动感知控件停用；关闭并保存后恢复原模式和原数值。")
-        self._note(root, "立即锐评、自主观察及破冰统一跟随“云端与模型”页保存的主模型，旧独立模型选择不再影响锐评；沿用原版通道时跟随“核心与感知”。本页独立模型选项仅用于主动聊天和总结。所有智能请求仍使用本页输出参数和预算。完整人设保留，每次观察附截图；立即锐评触发即截图。")
+        self._note(root, "立即锐评、自主观察及旧版破冰统一跟随“云端与模型”页保存的主模型；沿用原版通道时跟随“核心与感知”。本页独立模型仅用于主动聊天和总结。输出参数与Token软预算新旧共用；失败退避、旧次数限制和旧稳定/去重/冷却仅旧版策略生效。新版使用每日成功额度及上方接收结束后的冷却。完整人设保留，每次观察附截图；立即锐评通过请求闸门后立即截图，冷却时提示剩余秒数。")
         self._note(root, "完整气泡文字立即显示，独立于概率、静音、设备条件和语音合成。锐评主模型需要支持图片；云端智能锐评通道暂不支持时会明确提示。此页不修改既有模型密钥或原音色。")
         self._note(root, "总生成Token可能包含内部思考，256对思考模型可能在生成正文前耗尽。可调高总预算或选择支持关闭思考的模型；关闭/低思考及上限是否生效由服务商决定，实际usage可能超出请求上限，不是费用硬封顶。它也不限制完整人设与截图输入量。Token软预算按实际usage控制；启用预算且用量未知时暂停后续模型请求。关闭智能模式恢复原请求通道。开始录音始终停播，防止录到桌宠自己的声音。")
         self._note(root, "Gemini 3 系列不能完全关闭思考。选择“关闭 / 最低”时，Flash使用最低minimal，Pro使用最低low；选择“低”时发送low。原生Gemini与OpenAI兼容接口均按此适配，其他模型仍发送原关闭参数；失败不会自动重试生成。")
@@ -102,6 +149,8 @@ class SmartSettingsPanel(QWidget):
             form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
             form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
             for key, label in fields:
+                if key == 'enabled' or key in shared_keys or key in guard_keys:
+                    continue
                 control = self._make_control(key, label)
                 self.controls[key] = control
                 if isinstance(control, QCheckBox):
@@ -112,8 +161,16 @@ class SmartSettingsPanel(QWidget):
                     for entry in control.values():
                         line = QHBoxLayout()
                         line.addWidget(entry["enabled"])
-                        line.addWidget(entry["probability"])
+                        advanced = QPushButton('高级 ▸')
+                        advanced.setCheckable(True)
+                        line.addWidget(advanced)
                         rows.addRow(line)
+                        rows.addRow('播报概率', entry['probability'])
+                        probability_label = rows.labelForField(entry['probability'])
+                        entry['probability'].hide()
+                        probability_label.hide()
+                        advanced.toggled.connect(entry['probability'].setVisible)
+                        advanced.toggled.connect(probability_label.setVisible)
                     form.addRow(box)
                 else:
                     caption = QLabel(label)
@@ -130,7 +187,13 @@ class SmartSettingsPanel(QWidget):
                     self.device_status = QLabel("设备尚未加载；打开本页或点击刷新读取当前输出设备。")
                     self.device_status.setWordWrap(True)
                     form.addRow(self.device_status)
-            root.addWidget(group)
+            if title in ('模式与场景', '模型调用预算'):
+                if not hasattr(self, 'legacy_body'):
+                    self.legacy_body = fold(root, '旧版策略与原数值（保留）')
+                    self.legacy_layout = QVBoxLayout(self.legacy_body)
+                self.legacy_layout.addWidget(group)
+            else:
+                root.addWidget(group)
         self.status_label = QLabel("设置仅保存到独立智能配置。修改后点击窗口底部“保存并立即生效”。")
         self.status_label.setWordWrap(True)
         root.addWidget(self.status_label)
@@ -149,20 +212,20 @@ class SmartSettingsPanel(QWidget):
             control = QCheckBox(label)
             control.setChecked(value)
         elif type(value) is int:
-            control = QSpinBox()
+            control = NoWheelSpinBox()
             low, high, suffix = _BOUNDS[key]
             control.setRange(low, high)
             control.setSuffix(suffix)
             control.setValue(value)
         elif key in ("dnd_start", "dnd_end"):
-            control = QTimeEdit(QTime.fromString(value, "HH:mm"))
+            control = NoWheelTimeEdit(QTime.fromString(value, "HH:mm"))
             control.setDisplayFormat("HH:mm")
         elif key == "voice_sources":
             controls = {}
             for source, entry in value.items():
                 enabled = QCheckBox(_SOURCES.get(source, source))
                 enabled.setChecked(entry["enabled"])
-                probability = QSpinBox()
+                probability = NoWheelSpinBox()
                 probability.setRange(0, 100)
                 probability.setSuffix(" %")
                 probability.setValue(entry["probability"])
@@ -175,7 +238,7 @@ class SmartSettingsPanel(QWidget):
             control.setMaximumHeight(180)
             self._fill_devices(control, [], value)
         else:
-            control = QComboBox()
+            control = NoWheelComboBox()
             control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             control.setMinimumContentsLength(12)
             control.setMinimumWidth(0)
@@ -240,7 +303,9 @@ class SmartSettingsPanel(QWidget):
     def save_settings(self):
         updated = copy.deepcopy(self.config)
         for key, control in self.controls.items():
-            if isinstance(control, QCheckBox):
+            if isinstance(control, EventSettingsWidget):
+                updated[key] = control.value()
+            elif isinstance(control, QCheckBox):
                 updated[key] = control.isChecked()
             elif isinstance(control, QSpinBox):
                 updated[key] = control.value()

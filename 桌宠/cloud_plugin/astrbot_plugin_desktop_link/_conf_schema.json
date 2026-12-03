@@ -10,7 +10,7 @@
     "type": "string",
     "description": "云端公开HTTPS地址",
     "hint": "配对码会自动生成对应WSS连接地址；一般填现有面板根地址，不含密码和查询参数。",
-    "default": "https://localhost"
+    "default": "https://101.33.213.18"
   },
   "listen_port": {
     "type": "int",

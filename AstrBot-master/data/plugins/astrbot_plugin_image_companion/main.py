@@ -136,10 +136,16 @@ class ImageCompanionExtensionAPI:
                 "note": "独立生图服务执行失败，请在排障页查看生图记录。",
             }
         self._plugin._note_generation(backend, image_path, note, request)
-        metadata = runtime._photo_generation_result_metadata(
-            image_path=image_path,
-            session_key=str((request or {}).get("session_key") or ""),
-        )
+        if backend == "参数校验" and not image_path:
+            metadata = {
+                "generation_completed": False,
+                "failure_stage": "input_validation",
+            }
+        else:
+            metadata = runtime._photo_generation_result_metadata(
+                image_path=image_path,
+                session_key=str((request or {}).get("session_key") or ""),
+            )
         await self._plugin.persist_image_state()
         return {
             "handled": True,

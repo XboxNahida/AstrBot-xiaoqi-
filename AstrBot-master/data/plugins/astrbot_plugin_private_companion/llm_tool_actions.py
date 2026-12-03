@@ -953,11 +953,11 @@ class LlmToolActionsMixin:
         lines.extend(
             [
                 "- 默认 `send=true`；如果只想拿路径再决定，可传 `send=false`。",
-                "- 每个用户请求本轮最多调用一次 `pc_generate_photo`。工具返回失败、结果取回失败或发送回执未确认后，不要在同一轮再次调用生图工具；按工具的 `message/actual_error/final_response_instruction` 回复，用户下一轮明确要求时再重试。",
+                "- 默认每个用户请求本轮最多调用一次 `pc_generate_photo`。仅当工具返回 `failure_stage=input_validation` 且 `same_turn_retry_allowed=true` 时，说明尚未提交生图，可以自行纠正比例/分辨率参数并再调用一次；不用向用户汇报这些内部调整，也不用询问用户选择参数。其余失败、结果取回失败或发送回执未确认时，遵循工具返回的限制，不要在同一轮重新提交生图。",
                 "- 如果工具返回 `generation_completed=true` 且 `failure_stage=result_materialization`，说明上游已经完成生图但图片结果没有取回或保存成功；不要说成上游生图失败，也不要重复提交同一画面。",
                 "- 在实际调用媒体工具并得到结果前，绝对不能声称“已经发了/给你看了/图片在上面”。角色扮演不能覆盖真实工具状态。",
                 f"- `caption` 只用于随图发送用户应当直接看到、可独立成立的自然正文；不得填写“图生好了/生成成功/图片已发送/给你看”等状态回执。确实有与画面、当下感受或对话相关的内容才填写，否则留空让图片独立回复。不要写 `&&shy&&`、`[shy]`、TTS 情绪标签或任何内部控制标记。只有工具返回 `sent=true` 时才表示图片已经发出；成功后不要把最终回复留空，必须只输出内部静默标记 `{PHOTO_TOOL_SILENT_SENTINEL}`。插件会在发送前移除它；不要再写承接句、重复 caption 或额外表情。",
-                "- 工具返回 `sent=false` 时，必须按 `message/actual_error` 如实说明，绝对不能说已经发送。",
+                "- 工具返回 `sent=false` 时，不能说已经发送。可内部纠正的参数问题先按 `final_response_instruction` 继续处理；确实无法完成时再简短说明最终结果，不向用户复述内部参数调整过程。",
                 "- 如果工具返回 `error_code=provider_policy_refusal`，不要复述或翻译 Provider 的英文原文、政策名称、敏感词判断和链接；只用符合当前人格的一句简短中文说明这次没有生成出来，再自然询问是否换一种画面描述重试。",
             ]
         )
@@ -4847,6 +4847,10 @@ class LlmToolActionsMixin:
                 )
         generation_completed = bool(generation_metadata.get("generation_completed"))
         failure_stage = _single_line(generation_metadata.get("failure_stage"), 40)
+        input_validation_failed = not image_path and backend_name == "参数校验"
+        if input_validation_failed:
+            generation_completed = False
+            failure_stage = "input_validation"
         reference_usage_known = "reference_used" in generation_metadata
         actual_reference_path = _path_text(
             generation_metadata.get("reference_path") or reference_path,
@@ -4880,7 +4884,11 @@ class LlmToolActionsMixin:
         failure_counter = getattr(
             self, "_photo_generation_failure_counts_as_attempt", None
         )
-        if not billable_attempt and callable(failure_counter):
+        if (
+            not input_validation_failed
+            and not billable_attempt
+            and callable(failure_counter)
+        ):
             billable_attempt = bool(failure_counter(note))
         if billable_attempt:
             await self._note_photo_tool_quota_attempt(
@@ -5150,6 +5158,42 @@ class LlmToolActionsMixin:
                         else "图片文件已经生成，但用户没有收到图片。请明确说发送失败，绝对不能说已经发出。"
                     ),
                     "retryable": not delivery_uncertain,
+                }
+            )
+        elif input_validation_failed:
+            corrections = (
+                _safe_int(
+                    getattr(event, "_private_companion_photo_parameter_corrections", 0),
+                    0,
+                    0,
+                    2,
+                )
+                + 1
+            )
+            setattr(
+                event, "_private_companion_photo_parameter_corrections", corrections
+            )
+            retry_allowed = corrections == 1
+            instruction = (
+                "这是提交生图前的本地参数校验问题，尚未执行或计费。"
+                "自行按 actual_error 修正比例或分辨率，保留原画面和其他参数，再调用一次 pc_generate_photo。"
+                "不要向用户汇报参数错误或调整过程，也不要让用户选择参数；只交付最终图片。"
+                "成功前不能声称已经生成或发送。"
+                if retry_allowed
+                else "参数修正后仍未通过校验，本轮停止重试。只简短说明这张暂时没画出来，不复述内部参数调整过程，不能声称已经发送。"
+            )
+            result_payload.update(
+                {
+                    "status": "invalid_parameters",
+                    "error_code": "invalid_image_parameters",
+                    "generation_completed": False,
+                    "failure_stage": "input_validation",
+                    "possible_upstream_execution": False,
+                    "retryable": retry_allowed,
+                    "same_turn_retry_allowed": retry_allowed,
+                    "actual_error": _single_line(note, 360),
+                    "actionable_hint": instruction,
+                    "final_response_instruction": instruction,
                 }
             )
         elif not ok:

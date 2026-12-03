@@ -68,6 +68,7 @@ from astrbot.core.platform.message_type import MessageType
 from astrbot.core.platform.platform import PlatformStatus
 from astrbot.core.platform.platform_metadata import PlatformMetadata
 from astrbot.core.star.star_handler import EventType, star_handlers_registry
+from .final_reply_polish import polish_outbound_message
 from astrbot.core.provider.entities import LLMResponse
 from astrbot.core.utils.astrbot_path import get_astrbot_data_path
 
@@ -2996,7 +2997,9 @@ class ProactiveMessageMixin(FinalResponsePersistenceMixin):
             "只输出工具要求的内部静默标记，不要补写生成成功、等待发送或图片已发送等回执。\n"
             "- `caption` 不是工具回执栏；只在有贴合当前情境的自然正文时填写。若只能写“图生好了/给你看”，就留空只发图片。\n"
             "- 生图成功后，不要再说相机没反应、下次再拍或上游失败；生图失败时按工具返回的 "
-            "`final_response_instruction` 收束，本轮不要重试。\n"
+            "`final_response_instruction` 处理。仅当 `failure_stage=input_validation` 且 "
+            "`same_turn_retry_allowed=true` 时，可以自行修正参数再调用一次，不向用户汇报调整过程；"
+            "其他失败本轮不要重试。\n"
             "- 不要写“已发送/已转述/消息已发给某人/工具执行完成”等状态回执。\n"
             "- 如果本轮 Provider/API 返回英文报错、内容策略拒绝、敏感词提示或政策链接，那是内部失败，不是给用户的正文；"
             "不要复述、翻译或润色，直接停止输出，交给插件稍后重试。\n"
@@ -14989,6 +14992,12 @@ continuity_mode 只能是 continuation、edit、new_topic、ambiguous。
                     before=self._chain_text_for_forbidden_recall(chain),
                 )
             return False
+        # Each already-planned bubble gets its own polish immediately before send.
+        polish_message = MessageChain(processed_chain)
+        polish_event = SimpleNamespace(unified_msg_origin=umo, message_str="")
+        if not await polish_outbound_message(self, polish_event, polish_message):
+            return False
+        processed_chain = polish_message.chain
         if callable(chain_redactor):
             processed_chain, redacted = chain_redactor(processed_chain)
             if redacted:

@@ -4,6 +4,30 @@ import math
 import sqlite3
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
+
+
+def validate_interaction_daily(at, row):
+    """按客户端显式UTC偏移核对日累计，旧客户端默认北京时间。"""
+    keys = {'click', 'drag', 'fling', 'sling', 'candidate', 'hit', 'success', 'failure'}
+    if not isinstance(row, dict):
+        raise ValueError('互动日累计格式无效')  # noqa: TRY004 -- 协议统一用ValueError回报非法载荷。
+    counts, revision, day = row.get('counts'), row.get('revision'), row.get('date')
+    if type(revision) is not int or revision < 1:
+        raise ValueError('互动日累计版本无效')
+    if not isinstance(counts, dict) or set(counts) != keys or any(type(v) is not int or v < 0 for v in counts.values()):
+        raise ValueError('互动日累计次数无效')
+    if isinstance(at, bool) or not isinstance(at, (int, float)) or not math.isfinite(at):
+        raise ValueError('记录时间无效')
+    offset = row.get('utc_offset_minutes', 480)
+    if type(offset) is not int or not -840 <= offset <= 840:
+        raise ValueError('互动日累计时区偏移无效')
+    try:
+        expected = datetime.fromtimestamp(at, timezone(timedelta(minutes=offset))).date().isoformat()
+    except (ValueError, OverflowError, OSError) as exc:
+        raise ValueError('记录时间无效') from exc
+    if not isinstance(day, str) or day != expected:
+        raise ValueError('互动日累计日期与记录时间不符')
 
 
 class Records:
@@ -17,7 +41,12 @@ class Records:
         CREATE TABLE IF NOT EXISTS qa_daily(device TEXT,conversation TEXT,message TEXT,at REAL,role TEXT,text TEXT,settings TEXT,
           PRIMARY KEY(device,conversation,message));
         CREATE TABLE IF NOT EXISTS qa_deleted(device TEXT,conversation TEXT,at REAL,PRIMARY KEY(device,conversation));
+        CREATE TABLE IF NOT EXISTS interaction_daily(device TEXT,date TEXT,revision INTEGER,at REAL,counts TEXT,
+          utc_offset_minutes INTEGER NOT NULL DEFAULT 480,PRIMARY KEY(device,date));
         ''')
+        if 'utc_offset_minutes' not in {r[1] for r in db.execute('PRAGMA table_info(interaction_daily)')}:
+            db.execute('ALTER TABLE interaction_daily ADD COLUMN utc_offset_minutes INTEGER NOT NULL DEFAULT 480')
+            db.commit()
 
     def day_start(self):
         return ((int(self.clock()) + 28800) // 86400) * 86400 - 28800
@@ -32,6 +61,24 @@ class Records:
             self.db.execute('DELETE FROM observations WHERE at<?', (cutoff,))
             self.db.execute('DELETE FROM qa_daily WHERE at<?', (self.day_start(),))
             self.db.execute('DELETE FROM qa_deleted WHERE at<?', (cutoff,))
+            self.db.execute('DELETE FROM interaction_daily WHERE at<?', (cutoff,))
+
+    def interaction_daily(self, device, at, row):
+        self._timestamp(at)
+        validate_interaction_daily(at, row)
+        self.prune()
+        if at < self.clock() - 172800:
+            return False
+        with self.db:
+            old = self.db.execute('SELECT revision,counts FROM interaction_daily WHERE device=? AND date=?',
+                                  (device, row['date'])).fetchone()
+            if old:
+                previous = json.loads(old['counts'])
+                if row['revision'] <= old['revision'] or any(row['counts'][key] < value for key, value in previous.items()):
+                    return False
+            self.db.execute('INSERT OR REPLACE INTO interaction_daily(device,date,revision,at,counts,utc_offset_minutes) VALUES(?,?,?,?,?,?)',
+                            (device, row['date'], row['revision'], at, json.dumps(row['counts']), row.get('utc_offset_minutes', 480)))
+        return True
 
     def _timestamp(self, at):
         if isinstance(at, bool) or not isinstance(at, (int, float)) or not math.isfinite(at) or at > self.clock() + 300:
@@ -99,6 +146,8 @@ class Records:
         self.prune()
         return {
             'timezone': 'Asia/Shanghai', 'qa_day_start': self.day_start(),
+            'interaction_daily': [{**dict(r), 'counts': json.loads(r['counts'])} for r in self.db.execute(
+                'SELECT date,revision,at,counts,utc_offset_minutes FROM interaction_daily WHERE device=? ORDER BY date', (device,))],
             'summaries': [dict(r) for r in self.db.execute('SELECT first_at,last_at,text FROM observation_summaries WHERE device=? ORDER BY first_at', (device,))],
             'observations': [dict(r) for r in self.db.execute("SELECT at,text FROM observations WHERE device=? AND summary_id='' ORDER BY seq", (device,))],
             'qa_today': [{**dict(r), 'settings': json.loads(r['settings'])} for r in self.db.execute(

@@ -111,14 +111,29 @@ def hub_semantic_stamp(payload: dict) -> str:
         "gap_since_previous_seconds",
         "waiting_seconds",
         "elapsed_seconds",
+        "phase_elapsed_seconds",
+        "seconds_since_progress",
         "seconds_since_last_bot_reply",
     }
 
     def stable(value):
         if isinstance(value, dict):
-            return {
-                key: stable(item) for key, item in value.items() if key not in volatile
-            }
+            result = {}
+            for key, item in value.items():
+                if key in volatile:
+                    continue
+                if key == "persistent_tasks" and isinstance(item, str):
+                    # The task snapshot is JSON text containing live elapsed counters.
+                    # Parse only this host field; message text remains significant.
+                    try:
+                        decoded = json.loads(item)
+                    except ValueError:
+                        pass
+                    else:
+                        if isinstance(decoded, dict):
+                            item = decoded
+                result[key] = stable(item)
+            return result
         if isinstance(value, (list, tuple)):
             return [stable(item) for item in value]
         return value
@@ -254,7 +269,8 @@ async def call_hub_model(
                 )
                 shared_attempts = {
                     provider: max(item["attempts"].get(provider, 0) for item in items)
-                    for item in items for provider in item["attempts"]
+                    for item in items
+                    for provider in item["attempts"]
                 }
                 raw = await plugin._llm_call(
                     batch_prompt,

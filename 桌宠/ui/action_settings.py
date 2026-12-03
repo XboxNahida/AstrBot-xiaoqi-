@@ -1,6 +1,6 @@
 """沿用原主题的本地Gemini动作库，不创建第二个桌宠或请求模型。"""
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -23,6 +23,11 @@ from config_manager import ConfigManager
 from pet_actions import load_action_catalog
 
 
+class NoWheelComboBox(QComboBox):
+    def wheelEvent(self, event):
+        event.ignore()
+
+
 class ActionLibraryPanel(QWidget):
     play_requested = pyqtSignal(str, bool)
     random_settings_changed = pyqtSignal(bool, int)
@@ -35,7 +40,7 @@ class ActionLibraryPanel(QWidget):
         title = QLabel(f"Gemini 猫耳娘完整动作库 · {len(self.catalog)} 个动作")
         title.setWordWrap(True)
         layout.addWidget(title)
-        note = QLabel("搜索或按分类选择，再点击播放。循环播放可随时恢复待机；拖拽、思考和互动仍会触发原动作。Ctrl+F11、中键或桌宠滚轮可依次切换全部动作。仅播放动画，不请求模型或自动播放附带音轨。尺寸和帧率沿用“核心与感知”页。")
+        note = QLabel("搜索或按分类选择，再点击播放。请求中持续循环思考冒泡，收到完整回复或报错后结束；拖动和甩抛仍可使用。空闲时可用已配置的切换动作快捷键、中键或原菜单切换动作。滚轮只滚动列表，不修改分类或播放动作。仅播放动画，不请求模型或自动播放附带音轨。尺寸和帧率沿用“核心与感知”页。")
         note.setWordWrap(True)
         layout.addWidget(note)
         random_group = QGroupBox("空闲随机动作与点击互动")
@@ -53,7 +58,7 @@ class ActionLibraryPanel(QWidget):
             interval = 5
         self.random_interval_spin.setValue(interval)
         random_form.addRow("空闲等待间隔", self.random_interval_spin)
-        random_note = QLabel("播完一遍回待机，等待后再随机，不连续重复同一动作。拖拽、思考和手动循环优先，不调用模型。连续2秒内左键点击人物5次，触发立即锐评；拖动不计入，截图和语音概率沿用现有配置。")
+        random_note = QLabel("播完一遍回待机，等待后再随机，不连续重复同一动作；思考冒泡不参与随机播放。拖拽、思考和手动循环优先，不调用模型。连续2秒内左键点击人物5次，触发立即锐评；拖动不计入，截图和语音概率沿用现有配置。")
         random_note.setWordWrap(True)
         random_form.addRow(random_note)
         layout.addWidget(random_group)
@@ -62,7 +67,7 @@ class ActionLibraryPanel(QWidget):
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("输入动作名称或分类，例如：吃早餐、舞蹈、工作状态")
         form.addWidget(self.search_edit)
-        self.category_combo = QComboBox()
+        self.category_combo = NoWheelComboBox()
         self.category_combo.addItem("全部分类", "")
         for category in dict.fromkeys(row["category"] for row in self.catalog.values()):
             self.category_combo.addItem(category, category)
@@ -101,8 +106,14 @@ class ActionLibraryPanel(QWidget):
     def save_random_settings(self):
         enabled = self.random_enabled_check.isChecked()
         interval = self.random_interval_spin.value()
-        self.config_mgr.save({"random_actions_enabled": enabled, "random_action_interval": interval})
+        if self.config_mgr.save({"random_actions_enabled": enabled, "random_action_interval": interval}) is False:
+            with QSignalBlocker(self.random_enabled_check), QSignalBlocker(self.random_interval_spin):
+                self.random_enabled_check.setChecked(bool(self.config_mgr.get("random_actions_enabled", True)))
+                self.random_interval_spin.setValue(int(self.config_mgr.get("random_action_interval", 5)))
+            self.status_label.setText(self.config_mgr.last_save_error)
+            return
         self.random_settings_changed.emit(enabled, interval)
+        self.status_label.setText("随机动作设置已保存并生效。")
 
     def refresh(self):
         old = self.action_list.currentItem()

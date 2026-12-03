@@ -95,3 +95,20 @@ def test_random_controls_apply_save_reload_and_ignore_wheel(smart_runtime, monke
     for _ in range(5):
         click(runtime.pet)
     assert calls == ["立即锐评"]
+
+
+def test_standalone_category_wheel_keeps_selection_and_list_scroll_does_not_play(original_config):
+    from ui.action_settings import ActionLibraryPanel
+    panel = ActionLibraryPanel()
+    calls = []
+    panel.play_requested.connect(lambda *args: calls.append(args))
+    panel.category_combo.setCurrentIndex(1)
+    previous = panel.category_combo.currentIndex()
+    send_wheel(panel.category_combo, 120)
+    assert panel.category_combo.currentIndex() == previous
+    panel.category_combo.setCurrentIndex(0)
+    panel.action_list.setCurrentRow(0)
+    previous = panel.action_list.currentItem()
+    send_wheel(panel.action_list.viewport(), -120)
+    assert panel.action_list.currentItem() is previous and calls == []
+    panel.deleteLater()

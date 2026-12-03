@@ -31,6 +31,7 @@ class OriginalCloudBridge(CompanionController):
         self.closed = False
         self.summary_busy = False
         self.request_epoch = 0
+        self._interaction_notes = {}
         self.link_status = "未配对"
         self.link = DeviceLink(self.state_dir / "companion_state.sqlite")
         self.link.status_changed.connect(self.set_link_status)
@@ -64,7 +65,9 @@ class OriginalCloudBridge(CompanionController):
 
     @property
     def busy(self):
-        return self.original._is_analyzing or getattr(self.original, "_voice_recording", False) or getattr(self.original, "_voice_transcribing", False)
+        return (self.original._is_analyzing or getattr(self.original, "_voice_recording", False)
+                or getattr(self.original, "_voice_transcribing", False)
+                or getattr(getattr(self.original, 'live_voice', None), 'busy', False))
 
     def apply_settings(self, config):
         previous = self.config.get("cloud", {})
@@ -197,8 +200,24 @@ class OriginalCloudBridge(CompanionController):
         if not text:
             return
         title = re.sub(r'\s+', ' ', data.get('title', ''))[:100]
+        body = title + '：' + text if title else text
+        notes, note_versions = [], []
+        smart = getattr(self.original, 'smart', None)
+        if (smart is not None and smart.cfg['event_settings']['sync_interactions']
+                and 'interaction_daily' not in self.link.capabilities):
+            for daily in smart.policy.interaction_reports(time.time()):
+                day = daily['date']
+                key = (self.link.journal.scope, day)
+                if self._interaction_notes.get(key) != daily['revision']:
+                    counts = daily['counts']
+                    notes.append(f"\n【{day}互动累计v{daily['revision']}，同日取最新版本，勿相加："
+                                 f"点击{counts['click']}、拖放{counts['drag']}、甩飞{counts['fling']}、弹射{counts['sling']}】")
+                    note_versions.append((key, daily['revision']))
+        note = ''.join(notes)
         self.link.report({'_record_type': 'observation', 'observed_at': data.get('observed_at', time.time()),
-                          'text': (title + '：' + text if title else text)[:1000]})
+                          'text': body[:1000 - len(note)] + note})
+        # report返回时已经持久排队；失败不能提前标记，重启重复快照按版本解读。
+        self._interaction_notes.update(note_versions)
 
     def _finish_cancelled(self, epoch):
         if self.closed or epoch != self.request_epoch:

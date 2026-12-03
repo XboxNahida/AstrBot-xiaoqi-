@@ -1,0 +1,133 @@
+{
+  "strategy": "events",
+  "event_settings": {
+    "preset": "custom",
+    "daily_limit": 150,
+    "dynamic_probability": true,
+    "idle_once": true,
+    "sync_interactions": true,
+    "scenes": {
+      "desktop": true,
+      "text": true,
+      "work": true,
+      "browser": true,
+      "ai": true,
+      "video": true,
+      "game": true,
+      "general": true
+    },
+    "probabilities": {
+      "ordinary": 20,
+      "boundary": 45,
+      "strong": 75
+    },
+    "interactions": {
+      "click": {
+        "enabled": true,
+        "window_seconds": 5,
+        "threshold": 3,
+        "probability": 40
+      },
+      "drag": {
+        "enabled": true,
+        "window_seconds": 5,
+        "threshold": 3,
+        "probability": 60
+      },
+      "fling": {
+        "enabled": true,
+        "window_seconds": 5,
+        "threshold": 3,
+        "probability": 85
+      },
+      "sling": {
+        "enabled": true,
+        "window_seconds": 5,
+        "threshold": 2,
+        "probability": 85
+      }
+    },
+    "saved_presets": {}
+  },
+  "enabled": true,
+  "events_enabled": true,
+  "normalize_title": true,
+  "debounce_enabled": true,
+  "debounce_seconds": 10,
+  "dedup_enabled": true,
+  "dedup_minutes": 20,
+  "cooldown_enabled": true,
+  "cooldown_seconds": 900,
+  "meeting_enabled": true,
+  "dnd_enabled": false,
+  "dnd_schedule_enabled": false,
+  "dnd_start": "22:00",
+  "dnd_end": "10:00",
+  "icebreaker_enabled": true,
+  "icebreaker_minutes": 120,
+  "separate_model": true,
+  "profile_id": "c5d822e89f684c7ca008a255cf41073c",
+  "context_enabled": true,
+  "context_chars": 400,
+  "short_output": false,
+  "max_output_tokens": 1024,
+  "low_reasoning": true,
+  "reasoning_mode": "off",
+  "count_limit_enabled": false,
+  "hourly_limit": 3,
+  "daily_limit": 12,
+  "token_limit_enabled": false,
+  "daily_tokens": 20000,
+  "backoff_enabled": true,
+  "backoff_minutes": 15,
+  "voice_rules_enabled": true,
+  "voice_sources": {
+    "user": {
+      "enabled": true,
+      "probability": 100
+    },
+    "manual": {
+      "enabled": true,
+      "probability": 100
+    },
+    "passive": {
+      "enabled": true,
+      "probability": 30
+    },
+    "icebreaker": {
+      "enabled": true,
+      "probability": 50
+    },
+    "greeting": {
+      "enabled": true,
+      "probability": 20
+    },
+    "cloud": {
+      "enabled": true,
+      "probability": 30
+    },
+    "reminder": {
+      "enabled": true,
+      "probability": 100
+    }
+  },
+  "device_filter_enabled": true,
+  "allowed_devices": [
+    "7b302e302e302e30303030303030307d2e7b65396137636462362d646564662d343735312d613862372d3363343937303638336538357d"
+  ],
+  "voice_interval_enabled": false,
+  "voice_interval_seconds": 302,
+  "voice_cache_enabled": true,
+  "clean_speech": true,
+  "short_speech": false,
+  "speech_chars": 100,
+  "user_interrupt": true,
+  "volume": 100,
+  "asr_filter_enabled": false,
+  "asr_trim_enabled": false,
+  "asr_threshold": 400,
+  "asr_confirm": false,
+  "asr_limit_enabled": false,
+  "asr_daily_count": 60,
+  "asr_daily_seconds": 1800
+}

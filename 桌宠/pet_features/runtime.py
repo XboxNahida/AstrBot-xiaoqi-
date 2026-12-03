@@ -143,7 +143,7 @@ class FeatureRuntime(LocalFeatures, QObject):
         if self.closed:
             return
         if not self._blocked() and self.gate.pending and not self._text_busy():
-            self._display(self.gate.flush())
+            self._display(self.gate.flush(time.time()))
         active = any(self.cfg[name]["enabled"] for name in ("system", "apps", "reminders", "phrases", "media", "weather", "agent", "usage", "balance"))
         if active and not self.pending_poll:
             self.pending_poll = self._enqueue("poll", None)

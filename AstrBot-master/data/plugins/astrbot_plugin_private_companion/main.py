@@ -7038,6 +7038,11 @@ class PrivateCompanionPlugin(
         """在 AstrBot 读取流式配置前，为可能进入插件 TTS 的回合预留完整回复。"""
         if self is None or not self.enabled:
             return
+        if getattr(self, "enable_final_reply_polish", False) and getattr(self, "final_reply_polish_provider_id", ""):
+            event.set_extra("enable_streaming", False)
+            coordinator = self._final_response_persistence_coordinator()
+            coordinator.begin_passive(event)
+            coordinator.install_send_tracking(event)
         preflight = getattr(self, "_tts_turn_requires_complete_reply", None)
         disable = getattr(self, "_disable_streaming_for_tts_turn", None)
         if not callable(preflight) or not callable(disable):
@@ -8181,6 +8186,19 @@ class PrivateCompanionPlugin(
             except Exception:
                 pass
 
+    @filter.on_agent_begin(priority=-300000)
+    @_multi_persona_event_context
+    async def bind_simple_chat_route(self, event: AstrMessageEvent, run_context: Any, *args, **kwargs):
+        """Bind the final request's lightweight tool and handoff boundary.
+
+        Args:
+            event: Current inbound event.
+            run_context: Exact context registered by the active agent runner.
+        """
+        from .simple_chat import bind_simple_chat_runner
+
+        bind_simple_chat_runner(self, event, run_context)
+
     @filter.on_agent_begin(priority=100000)
     @_multi_persona_event_context
     async def begin_final_response_persistence(
@@ -8953,6 +8971,22 @@ class PrivateCompanionPlugin(
             len(chain),
             had_visible_content,
         )
+
+    @filter.on_decorating_result(priority=400)
+    @_multi_persona_event_context
+    async def polish_final_chat_reply_before_send(self, event: AstrMessageEvent, *args, **kwargs):
+        """Attach delivery tracking without polishing the unsplit full reply.
+
+        Args:
+            event: Outbound event whose individual sends will be polished.
+        """
+        if self is None or not self.enabled or not getattr(self, "enable_final_reply_polish", False):
+            return
+        if getattr(event, "_private_companion_proactive_delivery_umo", ""):
+            return
+        coordinator = self._final_response_persistence_coordinator()
+        coordinator.begin_passive(event)
+        coordinator.install_send_tracking(event)
 
     @filter.on_decorating_result(priority=300)
     @_multi_persona_event_context
@@ -11466,6 +11500,7 @@ wakeup_type={_single_line(wakeup.get('type'), 40)} score={_single_line(wakeup.ge
             return default
 
         endpoint = {
+            "provider_id": str(pick("provider_id", default="") or "").strip(),
             "name": _single_line(pick("name", "label", "title", default=f"在线 API {index + 1}"), 80) or f"在线 API {index + 1}",
             "enabled": self._normalize_external_image_endpoint_enabled(pick("enabled", "enable", "active", default=True), True),
             "platform": self._normalize_external_image_api_platform(
@@ -11572,6 +11607,42 @@ wakeup_type={_single_line(wakeup.get('type'), 40)} score={_single_line(wakeup.ge
             endpoint["model"] = "sensenova-u1-fast"
         return endpoint
 
+    def _resolve_external_image_api_endpoint(self, item: Any) -> dict[str, Any]:
+        """Resolve a saved image provider reference without persisting credentials.
+
+        Args:
+            item: Saved endpoint or legacy manual configuration.
+
+        Returns:
+            Runtime endpoint with current credentials, or a safe provider error.
+        """
+        endpoint = self._normalize_external_image_api_endpoint(item)
+        provider_id = endpoint.get("provider_id", "")
+        if not provider_id:
+            return endpoint
+        endpoint.update(base_url="", api_key="", model="", custom_headers="")
+        try:
+            provider = self.context.get_provider_by_id(provider_id)
+            config = getattr(provider, "provider_config", {}) if provider is not None else {}
+            if provider is None or not config.get("enable", True):
+                endpoint["provider_error"] = "provider_unavailable"
+                return endpoint
+            endpoint["base_url"] = str(config.get("api_base") or "").strip()
+            endpoint["model"] = str(provider.get_model() or "").strip()
+            endpoint["api_key"] = str(provider.get_current_key() or "").strip()
+            headers = config.get("custom_headers") or {}
+            if isinstance(headers, dict):
+                headers = "\n".join(f"{key}: {value}" for key, value in headers.items())
+            header_lines = "\n".join(
+                str(value).strip() for value in (headers, item.get("custom_headers")) if value
+            ).splitlines()
+            endpoint["custom_headers"] = "\n".join(dict.fromkeys(header_lines))
+        except Exception:
+            endpoint.update(base_url="", api_key="", model="", custom_headers="")
+            endpoint["provider_error"] = "provider_resolution_failed"
+            return endpoint
+        return self._normalize_external_image_api_endpoint(endpoint)
+
     def _normalize_external_image_api_endpoints(self, value: Any) -> list[dict[str, Any]]:
         raw = value
         if isinstance(raw, str):
@@ -11590,14 +11661,15 @@ wakeup_type={_single_line(wakeup.get('type'), 40)} score={_single_line(wakeup.ge
         if not isinstance(raw, list):
             return []
         normalized: list[dict[str, Any]] = []
-        seen: set[tuple[str, str, str, str]] = set()
+        seen: set[tuple[str, ...]] = set()
         for index, item in enumerate(raw[:12]):
             endpoint = self._normalize_external_image_api_endpoint(item, index=index)
             if not endpoint:
                 continue
-            if not any(str(endpoint.get(key) or "").strip() for key in ("base_url", "api_key", "model", "custom_headers")):
+            if not any(str(endpoint.get(key) or "").strip() for key in ("provider_id", "base_url", "api_key", "model", "custom_headers")):
                 continue
             signature = (
+                str(endpoint.get("provider_id") or ""),
                 str(endpoint.get("platform") or "auto").lower(),
                 str(endpoint.get("base_url") or "").rstrip("/"),
                 str(endpoint.get("model") or ""),
@@ -16074,6 +16146,9 @@ wakeup_type={_single_line(wakeup.get('type'), 40)} score={_single_line(wakeup.ge
                     "\n" + COMPACT_TASK_GUIDANCE,
                     "\n" + CHAT_RUNTIME_GUIDANCE,
                 ))
+            from .simple_chat import prepare_simple_chat_tools
+
+            prepare_simple_chat_tools(event, req)
             notices = getattr(self, "_conversation_route_failure_notices", {})
             notices.pop(str(getattr(event, "unified_msg_origin", "") or ""), None)
             if getattr(event, "_private_companion_hub_pending_marked", False):

@@ -22,7 +22,7 @@ TASK_GUIDANCE = (
     "pc_manage_tasks直接管理已有任务、分类和历史，不要为查询、分类或归档再创建GPT后台任务。"
     "先查询真实清单及counts；分页不完整或某来源不可用时，不得断言没有其他任务。"
     "归档不等于取消，删除只清理已归档历史，不删除工作文件。只有操作回执成功才可说明操作已完成。"
-    "新GPT任务默认Codex，可通过pc_codex_dialogue创建、查询、引导、停止和继续原对话，关联同一后台任务；非GPT沿用原生。"
+    "已接入后台独立CCSwitch路由的对话模型默认走Codex，包含GPT、Claude、Gemini、Grok、DeepSeek；通过pc_codex_dialogue创建、查询、引导、停止和继续原对话。先查pc_list_task_models，用户指定模型优先，否则可按任务选择；仅切换该任务路由，不改变前台或桌面CCSwitch。"
     "普通新工作也可通过pc_submit_task_intent交后台；定时安排可通过pc_manage_tasks的schedule操作创建或修改。"
     "Codex的metadata.codex是实际持久绑定，codex_events给出真实事件查询入口；连接断开不等于仍在推进，结果未知不自动重放。"
     "当前任务是尚未结束的安排/执行；paused、waiting_user、unknown_result仍需关注，不能称为正在运行或已完成。"

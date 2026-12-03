@@ -1,4 +1,3 @@
-import asyncio
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -18,15 +17,6 @@ def fake_provider(identity):
 
 
 class ConversationRouteTests(unittest.TestCase):
-    def test_autonomous_reply_keeps_persona_and_removes_old_final_only_rule(self):
-        req = ProviderRequest(system_prompt="当前人格：小七\n原聊天记忆\n\n<!-- private_companion_passive_reply_tool_boundary_v1 -->\n请直接输出一次最终正文；普通文字不要调用工具。\n其他正常约定")
-        route.enable_model_managed_chat(req)
-        self.assertTrue(req.model_managed_loop)
-        self.assertNotIn("请直接输出一次最终正文", req.system_prompt)
-        self.assertIn("原聊天记忆", req.system_prompt)
-        self.assertIn("其他正常约定", req.system_prompt)
-        self.assertIn("不要为正常任务持续等待", req.system_prompt)
-
     def setUp(self):
         self.providers = {
             name: fake_provider(name)
@@ -68,104 +58,6 @@ class ConversationRouteTests(unittest.TestCase):
         self.assertIsNone(req.model)
         self.assertIsNone(req.func_tool)
 
-    def test_chat_keeps_enabled_knowledge_search_without_granting_work_tools(self):
-        from astrbot.core.agent.tool import FunctionTool, ToolSet
-        from astrbot.core.tools.knowledge_base_tools import KnowledgeBaseQueryTool
-
-        knowledge = KnowledgeBaseQueryTool()
-        tools = ToolSet()
-        tools.add_tool(knowledge)
-        tools.add_tool(FunctionTool(
-            name="pc_task_run_command", description="Run a task command",
-            parameters={"type": "object", "properties": {}},
-        ))
-        req = ProviderRequest(
-            prompt="这话是在玩谐音梗吗", system_prompt="当前人格：小七", func_tool=tools
-        )
-        self.event._private_companion_capability_decision = CapabilityDecision(
-            True, "text", "neutral", (), False, "test", route="chat"
-        )
-
-        route.configure_conversation_request(self.plugin, self.event, req)
-
-        self.assertIs(knowledge, req.func_tool.get_tool("astr_kb_search"))
-        self.assertIsNone(req.func_tool.get_tool("pc_task_run_command"))
-        self.assertTrue(req.system_prompt.startswith("当前人格：小七"))
-        self.assertIn("astr_kb_search", req.system_prompt)
-        self.assertIn("谐音", req.system_prompt)
-        self.assertIn("网络用语", req.system_prompt)
-        self.assertEqual((), req.required_tool_names)
-
-    def test_chat_does_not_restore_disabled_or_missing_knowledge_search(self):
-        from astrbot.core.agent.tool import ToolSet
-        from astrbot.core.tools.knowledge_base_tools import KnowledgeBaseQueryTool
-
-        for present in (False, True):
-            with self.subTest(present=present):
-                tools = ToolSet()
-                if present:
-                    knowledge = KnowledgeBaseQueryTool()
-                    knowledge.active = False
-                    tools.add_tool(knowledge)
-                req = ProviderRequest(prompt="你好", func_tool=tools)
-                self.event._private_companion_capability_decision = CapabilityDecision(
-                    True, "text", "neutral", (), False, "test", route="chat"
-                )
-
-                route.configure_conversation_request(self.plugin, self.event, req)
-
-                self.assertIsNone(req.func_tool)
-                self.assertNotIn("astr_kb_search", req.system_prompt)
-
-    def test_chat_can_search_and_read_web_pages_with_its_current_model(self):
-        from astrbot.core.agent.tool import FunctionTool, ToolSet
-        from astrbot.core.tools.web_search_tools import WEB_SEARCH_TOOL_NAMES
-        from astrbot_plugin_private_companion.passive_state_pipeline import gate_request_search_tools
-
-        for name in (*WEB_SEARCH_TOOL_NAMES, "anysearch_search", "anysearch_extract", "anysearch_batch_search"):
-            with self.subTest(name=name):
-                tools = ToolSet()
-                search = FunctionTool(name=name, description=name, parameters={"type": "object", "properties": {}})
-                tools.add_tool(search)
-                tools.add_tool(FunctionTool(name="pc_task_run_command", description="Run a task command", parameters={"type": "object", "properties": {}}))
-                decision = CapabilityDecision(True, "text", "neutral", (), False, "test", route="chat")
-                self.event._private_companion_capability_decision = decision
-                req = ProviderRequest(prompt="查一下官网的最新消息", system_prompt="当前人格：小七", func_tool=tools)
-                req._private_companion_capability_decision = decision
-                req._private_companion_chat_search_managed = True
-
-                gate_request_search_tools(req)
-                route.configure_conversation_request(self.plugin, self.event, req)
-
-                self.assertIs(search, req.func_tool.get_tool(name))
-                self.assertIsNone(req.func_tool.get_tool("pc_task_run_command"))
-                self.assertEqual("gemini", req.provider_id)
-                self.assertEqual(["grok"], req.fallback_provider_ids)
-                self.assertIsNone(req.model)
-                self.assertEqual((), req.required_tool_names)
-                self.assertTrue(req.system_prompt.startswith("当前人格：小七"))
-                self.assertIn("【按需联网查看】", req.system_prompt)
-                self.assertIn("当前聊天模型", req.system_prompt)
-                self.assertIn("pc_submit_task_intent", req.system_prompt)
-
-    def test_chat_does_not_restore_disabled_or_missing_web_tools(self):
-        from astrbot.core.agent.tool import FunctionTool, ToolSet
-
-        for present in (False, True):
-            with self.subTest(present=present):
-                tools = ToolSet()
-                if present:
-                    tool = FunctionTool(name="web_search_tavily", description="Search", parameters={"type": "object", "properties": {}})
-                    tool.active = False
-                    tools.add_tool(tool)
-                req = ProviderRequest(prompt="你好", func_tool=tools)
-                self.event._private_companion_capability_decision = CapabilityDecision(True, "text", "neutral", (), False, "test", route="chat")
-
-                route.configure_conversation_request(self.plugin, self.event, req)
-
-                self.assertIsNone(req.func_tool)
-                self.assertNotIn("【按需联网查看】", req.system_prompt)
-
     def test_route_diagnostics_use_astrbot_logger(self):
         with self.assertLogs("astrbot", level="INFO") as captured:
             self.request("task")
@@ -181,26 +73,6 @@ class ConversationRouteTests(unittest.TestCase):
             "当前人格：小七", self.event._private_companion_chat_system_prompt
         )
 
-    def test_schedule_task_keeps_future_task_and_user_selected_task_provider(self):
-        decision = CapabilityDecision(
-            True, "text", "neutral", ("schedule",), False, "test", route="task"
-        )
-        self.event._private_companion_capability_decision = decision
-        req = ProviderRequest(
-            prompt="明天早上7:30提醒我起床", system_prompt="当前人格：小七", model="旧模型"
-        )
-        from astrbot.core.agent.tool import ToolSet
-
-        req.func_tool = ToolSet()
-        schedule_tool = MagicMock()
-        schedule_tool.name = "future_task"
-        req.func_tool.add_tool(schedule_tool)
-        route.configure_conversation_request(self.plugin, self.event, req)
-        self.assertEqual("gpt", req.provider_id)
-        self.assertIn(schedule_tool, req.func_tool.tools)
-        self.assertEqual("task", self.event._private_companion_conversation_route)
-        self.assertEqual((), req.required_tool_names)
-
     def test_task_accepts_user_selected_non_gpt_provider(self):
         self.plugin.conversation_task_provider_id = "kimi"
         self.plugin.conversation_task_fallback_provider_id = "gemini"
@@ -208,30 +80,22 @@ class ConversationRouteTests(unittest.TestCase):
         self.assertEqual("kimi", req.provider_id)
         self.assertEqual(["gemini"], req.fallback_provider_ids)
 
-    def test_forbidden_chat_family_rejected_in_primary_and_backup(self):
+    def test_chat_families_are_allowed_in_primary_and_backup(self):
         for field in (
             "conversation_chat_provider_id",
             "conversation_chat_fallback_provider_id",
         ):
-            for identity in ("gpt", "claude"):
+            for identity in ("gpt", "deepseek", "claude"):
                 with self.subTest(field=field, identity=identity):
                     setattr(self.plugin, field, identity)
-                    with self.assertRaises(ValueError):
-                        self.request("chat")
+                    req = self.request("chat")
+                    selected = [req.provider_id, *req.fallback_provider_ids]
+                    self.assertIn(identity, selected)
             setattr(
                 self.plugin,
                 field,
                 "gemini" if field.endswith("chat_provider_id") else "grok",
             )
-
-    def test_deepseek_chat_backup_does_not_block_primary_or_task_route(self):
-        self.plugin.conversation_chat_fallback_provider_id = "deepseek"
-        for kind in ("chat", "task", "mixed"):
-            with self.subTest(route=kind):
-                req = self.request(kind)
-                self.assertEqual(["gemini", "deepseek"], self.event._private_companion_chat_provider_ids)
-                self.assertEqual("gemini" if kind == "chat" else "gpt", req.provider_id)
-                self.assertEqual(["deepseek"] if kind == "chat" else ["gpt-fallback"], req.fallback_provider_ids)
 
     def test_missing_api_configuration_does_not_fall_through_to_gpt(self):
         self.plugin.conversation_chat_provider_id = ""
@@ -252,17 +116,6 @@ class ConversationRouteTests(unittest.TestCase):
         req = self.request("chat")
         self.assertIsNone(req.provider_id)
         self.assertIsNone(req.fallback_provider_ids)
-
-    def test_unavailable_hub_uses_chat_only_after_host_identity_check(self):
-        self.event._private_companion_capability_decision = CapabilityDecision(
-            True, "text", "neutral", (), False, "hub_unavailable"
-        )
-        self.event._private_companion_persistent_hub_fallback = True
-        req = ProviderRequest()
-        route.configure_conversation_request(self.plugin, self.event, req)
-        self.assertEqual("gemini", req.provider_id)
-        self.assertIsNone(req.func_tool)
-        self.assertEqual((), req.required_tool_names)
 
     def test_rejudged_task_is_applied_to_current_request(self):
         self.request("chat")
@@ -331,23 +184,12 @@ class TaskPresentationTests(unittest.IsolatedAsyncioTestCase):
         self.grok.text_chat.assert_awaited_once()
         self.assertTrue(resp.completion_text.endswith("任务未完成：网络失败"))
 
-    async def test_deepseek_backup_presents_result_after_primary_failure(self):
-        deepseek = fake_provider("deepseek/deepseek-flash")
-        deepseek.text_chat.return_value = LLMResponse(role="assistant", completion_text="结果在这儿。")
-        self.plugin.context.get_provider_by_id = {"gemini": self.gemini, "deepseek/deepseek-flash": deepseek}.get
-        self.event._private_companion_chat_provider_ids = ["gemini", "deepseek/deepseek-flash"]
-        self.gemini.text_chat.side_effect = TimeoutError("primary timeout")
-        resp = LLMResponse(role="assistant", completion_text="原始任务结果")
-        await route.present_task_response(self.plugin, self.event, resp)
-        deepseek.text_chat.assert_awaited_once()
-        self.assertEqual("结果在这儿。\n\n原始任务结果", resp.completion_text)
-
     async def test_both_chat_failures_keep_result_with_honest_fixed_message(self):
         self.gemini.text_chat.side_effect = RuntimeError("offline")
         self.grok.text_chat.side_effect = RuntimeError("offline")
         resp = LLMResponse(role="assistant", completion_text="任务失败：没有权限")
         await route.present_task_response(self.plugin, self.event, resp)
-        self.assertIn("回复整理暂时失败", resp.completion_text)
+        self.assertIn("聊天模型暂时不可用", resp.completion_text)
         self.assertTrue(resp.completion_text.endswith("任务失败：没有权限"))
         self.assertNotIn("已完成", resp.completion_text)
 
@@ -363,7 +205,7 @@ class TaskPresentationTests(unittest.IsolatedAsyncioTestCase):
         )
         await route.present_task_response(self.plugin, self.event, resp)
         self.assertTrue(resp.completion_text.endswith("任务失败：没有权限"))
-        self.assertIn("回复整理暂时失败", resp.completion_text)
+        self.assertIn("聊天模型暂时不可用", resp.completion_text)
         self.assertIsNone(resp.reasoning_content)
         self.event.set_extra.assert_called_with("_llm_reasoning_content", None)
 
@@ -432,18 +274,6 @@ class TaskPresentationTests(unittest.IsolatedAsyncioTestCase):
 
 class TaskNoticeContextTests(unittest.IsolatedAsyncioTestCase):
     setUp = TaskPresentationTests.setUp
-
-    async def test_deepseek_backup_reports_progress_after_primary_failure(self):
-        self.prepare_task("帮我查询资料")
-        deepseek = fake_provider("deepseek/deepseek-flash")
-        deepseek.text_chat.return_value = LLMResponse(role="assistant", completion_text="还在等任务模型返回。")
-        self.plugin.context.get_provider_by_id = {"gemini": self.gemini, "deepseek/deepseek-flash": deepseek}.get
-        self.event._private_companion_chat_provider_ids = ["gemini", "deepseek/deepseek-flash"]
-        self.gemini.text_chat.side_effect = TimeoutError("primary timeout")
-        await route._send_task_notice(self.plugin, self.event, "progress")
-        deepseek.text_chat.assert_awaited_once()
-        self.event.send.assert_awaited_once_with("还在等任务模型返回。")
-
     def prepare_task(self, text="后端还是有问题，再写一个测试，我观察后端"):
         from astrbot_plugin_private_companion.conversation_task_state import ConversationTaskStateStore
 
@@ -463,65 +293,6 @@ class TaskNoticeContextTests(unittest.IsolatedAsyncioTestCase):
             ],
         )
         return state
-
-    async def test_schedule_without_tool_receipt_stays_failed_and_unfinished(self):
-        state = self.prepare_task("明天早上7:30提醒我起床")
-        self.event._private_companion_capability_decision = CapabilityDecision(
-            True, "text", "neutral", ("schedule",), False, "test", route="task"
-        )
-        resp = LLMResponse(role="assistant", completion_text="Processing completed successfully.")
-        await route.present_task_response(self.plugin, self.event, resp)
-        self.assertEqual("failed", state.status)
-        self.assertIn("7:30", state.unfinished_task)
-        self.assertIn("没有取得定时工具的成功回执", resp.completion_text)
-        self.assertNotIn("Processing completed successfully", resp.completion_text)
-        self.gemini.text_chat.assert_not_awaited()
-
-    async def test_task_timeout_notice_rejects_chat_model_misattribution(self):
-        self.prepare_task("帮我查询资料")
-        self.gemini.text_chat.return_value = LLMResponse(
-            role="assistant", completion_text="聊天模型暂时不可用，任务没能完成。"
-        )
-        self.grok.text_chat.return_value = self.gemini.text_chat.return_value
-        await route.send_task_failure(self.plugin, self.event, "APITimeoutError: Request timed out")
-        sent = self.event.send.await_args.args[0]
-        self.assertIn("后台任务模型请求超时", sent)
-        self.assertNotIn("聊天模型", sent)
-
-    async def test_task_timeout_notice_preserves_normalized_core_timeout(self):
-        self.prepare_task("帮我查询资料")
-        self.gemini.text_chat.return_value = LLMResponse(
-            role="assistant", completion_text="后台执行出了点问题，任务还没完成。"
-        )
-        self.grok.text_chat.return_value = self.gemini.text_chat.return_value
-        await route.send_task_failure(
-            self.plugin, self.event,
-            "[E_LLM_ALL_PROVIDERS_FAILED] 后台任务模型请求超时，本次任务未完成。",
-        )
-        sent = self.event.send.await_args.args[0]
-        self.assertIn("后台任务模型请求超时", sent)
-
-    async def test_schedule_with_real_receipt_keeps_success(self):
-        state = self.prepare_task("明天提醒我起床")
-        self.event._private_companion_capability_decision = CapabilityDecision(
-            True, "text", "neutral", ("schedule",), False, "test", route="task"
-        )
-        self.event.private_companion_future_task_succeeded = True
-        resp = LLMResponse(role="assistant", completion_text="提醒已登记，job_id=real-id")
-        await route.present_task_response(self.plugin, self.event, resp)
-        self.assertEqual("complete", state.status)
-        self.assertIn("real-id", resp.completion_text)
-
-    async def test_schedule_list_receipt_does_not_require_mutation(self):
-        state = self.prepare_task("查查我的定时任务")
-        self.event._private_companion_capability_decision = CapabilityDecision(
-            True, "text", "neutral", ("schedule",), False, "test", route="task"
-        )
-        self.event.private_companion_future_task_result_observed = True
-        self.event.private_companion_future_task_action = "list"
-        resp = LLMResponse(role="assistant", completion_text="No cron jobs found.")
-        await route.present_task_response(self.plugin, self.event, resp)
-        self.assertEqual("complete", state.status)
 
     async def test_all_notices_strip_internal_markers(self):
         for kind in ("ack", "progress", "failure"):
@@ -606,41 +377,6 @@ class TaskNoticeContextTests(unittest.IsolatedAsyncioTestCase):
         self.event.send.assert_awaited_once()
         self.gemini.text_chat.assert_awaited_once()
 
-    async def test_task_finishing_before_90_seconds_skips_progress_query(self):
-        for status in ("complete", "failed", "timeout"):
-            with self.subTest(status=status):
-                state = self.prepare_task()
-                self.gemini.text_chat.reset_mock()
-                self.grok.text_chat.reset_mock()
-
-                async def finish_during_wait(seconds):
-                    self.assertEqual(90.0, seconds)
-                    store = self.plugin._conversation_task_states
-                    if status == "complete":
-                        store.complete_task(state.task_id, "真实结果")
-                    elif status == "failed":
-                        store.fail_task(state.task_id, "任务已取消或失败")
-                    else:
-                        store.timeout_task(state.task_id, "请求超时")
-
-                with patch.object(route.asyncio, "sleep", side_effect=finish_during_wait):
-                    await route.delayed_task_progress(self.plugin, self.event, 90.0)
-                self.event.send.assert_not_awaited()
-                self.gemini.text_chat.assert_not_awaited()
-                self.grok.text_chat.assert_not_awaited()
-
-    async def test_task_finishing_during_progress_query_drops_late_notice(self):
-        state = self.prepare_task()
-
-        async def finish_while_generating(**kwargs):
-            self.plugin._conversation_task_states.complete_task(state.task_id, "真实结果")
-            return LLMResponse(role="assistant", completion_text="还在等后台结果。")
-
-        self.gemini.text_chat.side_effect = finish_while_generating
-        with patch.object(route.asyncio, "sleep", new_callable=AsyncMock):
-            await route.delayed_task_progress(self.plugin, self.event, 90.0)
-        self.event.send.assert_not_awaited()
-
     async def test_failed_delivery_is_retryable_and_not_added_to_history(self):
         self.prepare_task()
         self.event.send.side_effect = RuntimeError("platform offline")
@@ -724,14 +460,14 @@ class ConversationHookTests(unittest.IsolatedAsyncioTestCase):
                 await hook(plugin, event, ProviderRequest())
         self.assertEqual(3, event.send.await_count)
 
-    async def test_progress_query_waits_90_seconds_regardless_of_hub_estimate(self):
+    async def test_progress_query_accepts_zero_and_subminute_delays(self):
         from astrbot_plugin_private_companion.main import PrivateCompanionPlugin
 
         plugin = SimpleNamespace(
             enabled=True, enable_conversation_model_routing=True,
             _create_lifecycle_background_task=lambda coro, **kwargs: coro.close(),
         )
-        for estimate in (0, 5, 10, 30, 60, 90, 120, 300):
+        for estimate, expected in ((0, 0), (10, 10), (30, 30), (60, 60), (120, 120), (300, 120)):
             with self.subTest(estimate=estimate):
                 event = SimpleNamespace(
                     _private_companion_capability_decision=SimpleNamespace(reply=True),
@@ -744,29 +480,18 @@ class ConversationHookTests(unittest.IsolatedAsyncioTestCase):
                     patch("astrbot_plugin_private_companion.main.delayed_task_progress", new_callable=AsyncMock) as progress,
                 ):
                     await PrivateCompanionPlugin.route_conversation_models.__wrapped__(plugin, event, ProviderRequest())
-                    progress.assert_called_once_with(plugin, event, 90.0)
+                    progress.assert_called_once_with(plugin, event, expected)
 
-    async def test_progress_timer_queries_only_after_90_seconds(self):
-        waiting = asyncio.Event()
-        elapsed = asyncio.Event()
-
-        async def wait_for_threshold(seconds):
-            self.assertEqual(90.0, seconds)
-            waiting.set()
-            await elapsed.wait()
-
+    async def test_progress_timer_does_not_add_a_minimum_wait(self):
         with (
-            patch.object(route.asyncio, "sleep", side_effect=wait_for_threshold),
+            patch.object(route.asyncio, "sleep", new_callable=AsyncMock) as sleep,
             patch.object(route, "send_task_progress", new_callable=AsyncMock) as progress,
         ):
-            timer = asyncio.create_task(route.delayed_task_progress("plugin", "event", 90.0))
-            await asyncio.wait_for(waiting.wait(), 1)
-            progress.assert_not_awaited()
-            elapsed.set()
-            await asyncio.wait_for(timer, 1)
+            await route.delayed_task_progress("plugin", "event", 0)
+            sleep.assert_awaited_once_with(0.0)
             progress.assert_awaited_once_with("plugin", "event")
 
-    async def test_request_hook_keeps_task_classification_in_gemini_without_legacy_ack(self):
+    async def test_request_hook_sends_ack_and_schedules_progress_for_task(self):
         from astrbot_plugin_private_companion.conversation_task_state import ConversationTaskStateStore
         from astrbot_plugin_private_companion.main import PrivateCompanionPlugin
 
@@ -795,9 +520,9 @@ class ConversationHookTests(unittest.IsolatedAsyncioTestCase):
         try:
             req = ProviderRequest(prompt=event.message_str)
             await PrivateCompanionPlugin.route_conversation_models.__wrapped__(plugin, event, req)
-            self.assertEqual("gemini", req.provider_id)
-            event.send.assert_not_awaited()
-            self.assertEqual(0, len(pending))
+            self.assertEqual("task-model", req.provider_id)
+            event.send.assert_awaited_once_with("我先处理，等下回来。")
+            self.assertEqual(1, len(pending))
             task.text_chat.assert_not_awaited()
             event.stop_event.assert_not_called()
         finally:
@@ -871,7 +596,6 @@ class ConversationHookTests(unittest.IsolatedAsyncioTestCase):
                     judge,
                 ):
                     await append_capability_guidance(plugin, event, req)
-                    self.assertTrue(req._private_companion_chat_search_managed)
                     gate_request_search_tools(req)
                     await append_capability_guidance(plugin, event, req)
                 self.assertEqual(

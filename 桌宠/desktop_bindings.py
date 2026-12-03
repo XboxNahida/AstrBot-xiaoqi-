@@ -16,6 +16,8 @@ def install_bindings(runtime, root):
     window.hotkey_tab = window.tabs.insertTab(window.extension_tab, panel, "按键绑定")
     if hasattr(window, "desktop_tab") and window.desktop_tab >= window.hotkey_tab:
         window.desktop_tab += 1
+    if hasattr(window, 'live_tab') and window.live_tab >= window.hotkey_tab:
+        window.live_tab += 1
     window.extension_tab += 1
     previous = controller.hotkeys
     manager = ConfiguredHotkeys({
@@ -25,6 +27,8 @@ def install_bindings(runtime, root):
         "desktop": lambda: getattr(getattr(controller, "desktop_control", None), "open", lambda: None)(),
         "desktop_voice": lambda: getattr(getattr(controller, "desktop_control", None), "voice", lambda: None)(),
         "desktop_stop": lambda: getattr(getattr(controller, "desktop_control", None), "stop", lambda: None)(),
+        "live_voice": lambda: getattr(getattr(controller, "live_voice", None), "open", lambda: None)(),
+        "input_lock": lambda: controller.features.command_received.emit('tools:toggle_input_lock'),
     })
     # 录音入口原本经request_toggle信号进入主线程。
     manager.callbacks["voice"] = controller.voice_input.request_toggle.emit

@@ -91,6 +91,8 @@ class DynamicDesktopPetWidget(QWidget):
         self._last_happy_feedback_at = float("-inf")
         self.time_counter = 0.0
         self._thinking_active = False
+        self._request_thinking_active = False
+        self._starting_desktop_move = False
         self._menu_open = False
         self._last_random_key = None
         self._click_count = 0
@@ -177,6 +179,8 @@ class DynamicDesktopPetWidget(QWidget):
     def set_action(self, key: str, *, restart=False):
         if getattr(self, '_desktop_running', False):
             return False
+        if self._thinking_active and key != 'thinking' and not self._starting_desktop_move:
+            return False
         if key not in self.actions:
             return False
         if self.current_action_key != key or restart:
@@ -198,7 +202,8 @@ class DynamicDesktopPetWidget(QWidget):
     def play_action(self, key: str, *, loop=False):
         if not self.set_action(key, restart=True):
             return False
-        self._loop_override = None if key == "idle" and loop else bool(loop)
+        self._loop_override = (True if self._thinking_active and key == 'thinking'
+                               else None if key == "idle" and loop else bool(loop))
         return True
 
     def configure_random_playback(self, enabled, interval):
@@ -212,11 +217,15 @@ class DynamicDesktopPetWidget(QWidget):
     def begin_desktop_move(self, dx):
         """模型驱动移动时临时占用动作；素材原始朝向为左。"""
         facing = self._body_transform().m11() < 0
-        if self.play_action('gemini:原地左转奔跑', loop=True):
-            self._desktop_running = True
-            self._desktop_run_flipped = dx > 0 if dx else facing
-            self.current_frame = 40
-            self.update()
+        self._starting_desktop_move = True
+        try:
+            if self.play_action('gemini:原地左转奔跑', loop=True):
+                self._desktop_running = True
+                self._desktop_run_flipped = dx > 0 if dx else facing
+                self.current_frame = 40
+                self.update()
+        finally:
+            self._starting_desktop_move = False
 
     def end_desktop_move(self):
         if not getattr(self, '_desktop_running', False):
@@ -232,17 +241,27 @@ class DynamicDesktopPetWidget(QWidget):
                 or self.interaction_dialog.isVisible() or self.current_action_key != "idle"
                 or self._loop_override is not None or time.monotonic() < self._next_random_at):
             return
-        choices = [key for key in self.actions if key not in ("idle", self._last_random_key)]
+        thinking_path = self.actions.get('thinking', {}).get('path')
+        choices = [key for key, row in self.actions.items()
+                   if key not in ('idle', 'thinking', self._last_random_key)
+                   and row.get('id') != LEGACY_ACTIONS['thinking']['file']
+                   and (thinking_path is None or row.get('path') != thinking_path)]
         if choices:
             key = random.choice(choices)
             if self.play_action(key):
                 self._last_random_key = key
         self._next_random_at = time.monotonic() + self.random_action_interval
 
+    def set_request_thinking(self, active: bool):
+        """请求持有思考状态；启动问候等普通回复不能提前解除。"""
+        self._request_thinking_active = bool(active)
+        self.set_thinking(active)
+
     def set_thinking(self, is_thinking: bool):
-        self._thinking_active = bool(is_thinking)
-        if is_thinking:
-            self.set_action("thinking")
+        previous = self._thinking_active
+        self._thinking_active = bool(is_thinking or self._request_thinking_active)
+        if self._thinking_active:
+            self.set_action("thinking", restart=not previous)
         else:
             if self.current_action_key == "thinking":
                 self.set_action("idle")
@@ -465,8 +484,8 @@ class DynamicDesktopPetWidget(QWidget):
         event.accept()
 
     def wheelEvent(self, event):
-        self.cycle_next_outfit()
-        event.accept()
+        # 滚轮仅交给滚动容器，不切换动作；中键和原菜单仍可显式切换。
+        event.ignore()
 
     def _build_context_menu(self):
         menu = QMenu(self)

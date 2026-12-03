@@ -1,8 +1,10 @@
 import os
 import sys
 import json
+import threading
 from typing import Dict, Any, Tuple
 from app_paths import BASE_DIR, CONFIG_FILE
+from atomic_json import write_json
 
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
@@ -44,6 +46,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "gemini_tts_model": "gemini-3.8-flash-tts",
     "dynamic_fps": 15,
     "auto_mode": True,
+    "start_minimized": False,
     "target_height": 250,
     "comment_on_games": True,
     "comment_on_videos": True,
@@ -71,6 +74,8 @@ class ConfigManager:
         return cls._instance
 
     def _init(self):
+        self._save_lock = threading.RLock()
+        self.last_save_error = ""
         self.config = dict(DEFAULT_CONFIG)
         self.load()
 
@@ -103,22 +108,28 @@ class ConfigManager:
 
         return self.config
 
-    def save(self, new_config: Dict[str, Any] = None):
-        if new_config:
-            self.config.update(new_config)
-        try:
-            os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
-            with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(self.config, f, ensure_ascii=False, indent=2)
-            print("[ConfigManager] Settings saved to config.json")
-        except Exception as e:
-            print(f"[ConfigManager] Failed to save config: {e}")
+    def save(self, new_config: Dict[str, Any] = None) -> bool:
+        with self._save_lock:
+            candidate = dict(self.config)
+            if new_config:
+                candidate.update(new_config)
+            try:
+                write_json(CONFIG_FILE, candidate)
+            except Exception as exc:
+                self.last_save_error = "配置保存失败，原文件已保留，请检查磁盘空间和文件权限。"
+                print(f"[ConfigManager] {self.last_save_error}（{type(exc).__name__}）", flush=True)
+                return False
+            self.config.update(candidate)
+            self.last_save_error = ""
+            print("[ConfigManager] 设置已保存到 config.json", flush=True)
+            return True
 
     def get(self, key: str, default: Any = None) -> Any:
         return self.config.get(key, default)
 
     def set(self, key: str, value: Any):
-        self.config[key] = value
+        with self._save_lock:
+            self.config[key] = value
 
     # Startup Management (Windows Registry / macOS LaunchAgent)
     def is_autostart_enabled(self) -> bool:

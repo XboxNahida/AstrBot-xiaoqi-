@@ -14,15 +14,32 @@ from PyQt6.QtQuick import QQuickWindow, QSGRendererInterface
 from PyQt6.QtWidgets import QApplication
 
 
+def default_mode(*, frozen=None, executable=None):
+    frozen = getattr(sys, 'frozen', False) if frozen is None else frozen
+    executable = sys.executable if executable is None else executable
+    if frozen and Path(executable).stem.lower() == 'ha-gemi':
+        return 'classic'
+    return 'dynamic'
+
+
+def apply_startup_visibility(runtime, hidden=False):
+    runtime.pet.show()
+    if hidden:
+        runtime.window.hide()
+    else:
+        runtime.window.open_window()
+
+
 def main():
     parser = argparse.ArgumentParser(description="哈Gemi 原版桌宠 + 云端连接扩展")
-    parser.add_argument("--mode", choices=("classic", "dynamic"), default="dynamic")
+    parser.add_argument("--mode", choices=("classic", "dynamic"), default=default_mode())
     parser.add_argument("--stop", action="store_true")
     parser.add_argument("--quit-after", type=float, default=0)
     parser.add_argument("--snapshot-dir", type=Path)
     parser.add_argument("--state-dir", type=Path, help="隔离验收数据目录")
     args = parser.parse_args()
-    root = args.state_dir.resolve() if args.state_dir else Path(__file__).parent
+    root = (args.state_dir.resolve() if args.state_dir else
+            Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).parent)
     root.mkdir(parents=True, exist_ok=True)
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.Round)
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
@@ -94,8 +111,9 @@ def main():
             consume()
     server.newConnection.connect(incoming)
     app.aboutToQuit.connect(runtime.shutdown)
-    runtime.pet.show()
-    runtime.window.open_window()
+    apply_startup_visibility(runtime, config_manager.ConfigManager().get('start_minimized', False))
+    startup_visibility = {'settings_visible_at_startup': runtime.window.isVisible(),
+                          'pet_visible_at_startup': runtime.pet.isVisible()}
     print(f"原版{args.mode}桌宠已启动；完整设置中心与云端扩展就绪。", flush=True)
 
     if args.snapshot_dir:
@@ -111,6 +129,7 @@ def main():
             runtime.pet.grab().save(str(args.snapshot_dir / f"{args.mode}-桌宠.png"))
             screen = runtime.pet.screen()
             diagnostic = {
+                **startup_visibility,
                 "pid": os.getpid(),
                 "pet_hwnd": int(runtime.pet.winId()),
                 "pet_rect": runtime.pet.geometry().getRect(),

@@ -612,6 +612,12 @@ class CompanionTaskRuntime(ScriptInteractionMixin):
                     page = PrivateCompanionPageApi.__new__(PrivateCompanionPageApi)
                     page.plugin = runtime.plugin
                 models = page._available_provider_items()
+                for item in models:
+                    try:
+                        runtime.codex._model(item["id"])
+                        item["codex_supported"] = True
+                    except (ValueError, OSError, TypeError, KeyError):
+                        item["codex_supported"] = False
                 return json.dumps(
                     {
                         "models": models,
@@ -630,7 +636,7 @@ class CompanionTaskRuntime(ScriptInteractionMixin):
                 )
 
         return ModelListTool(name="pc_list_task_models",
-                             description="Read the SAME model list as the web model-selection dropdown. Use items' exact id as model_id; no API keys are exposed. Before choosing a non-default task model, read this list; never invent an ID. Selection is per task, not a global setting.",
+                             description="Read the SAME model list as the web model-selection dropdown. Use exact id as model_id and choose codex_supported=true for Codex tasks. User selection takes priority; otherwise choose a suitable available model. No API keys are exposed. Selection changes only this task's isolated route, never the frontend chat model or desktop CCSwitch.",
                              parameters={"type": "object", "properties": {}, "additionalProperties": False})
 
     def make_codex_tool(self, event):
@@ -1533,23 +1539,18 @@ class CompanionTaskRuntime(ScriptInteractionMixin):
             ):
                 return {"accepted": False, "created": False, "code": "engine_disabled"}
             try:
-                provider = self.plugin.context.get_provider_by_id(policy["primary"])
-                model = (
-                    provider.get_model()
-                    if callable(getattr(provider, "get_model", None))
-                    else getattr(provider, "provider_config", {}).get("model", "")
-                )
-            except Exception:
-                model = ""
-            is_gpt = bool(re.match(r"^gpt[-._]", str(model), re.I))
-            if require_codex and not is_gpt:
+                self.codex._model(policy["primary"])
+                supports_codex = True
+            except (ValueError, OSError, TypeError, KeyError):
+                supports_codex = False
+            if require_codex and not supports_codex:
                 return {
                     "accepted": False,
                     "created": False,
                     "code": "unsupported_model",
                 }
             if (
-                is_gpt
+                supports_codex
                 and getattr(self.plugin, "task_execution_engine", "codex") != "native"
             ):
                 engine = "codex"
@@ -2328,6 +2329,16 @@ class CompanionTaskRuntime(ScriptInteractionMixin):
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            frames = []
+            trace = exc.__traceback__
+            while trace is not None:
+                frames.append((Path(trace.tb_frame.f_code.co_filename).name, trace.tb_frame.f_code.co_name, trace.tb_lineno))
+                trace = trace.tb_next
+            logger.warning(
+                "Task tool outcome uncertain: task=%s tool=%s error=%s errno=%s winerror=%s frames=%s",
+                job.task_id, tool.name, type(exc).__name__,
+                getattr(exc, "errno", None), getattr(exc, "winerror", None), frames[-8:],
+            )
             raise TaskFailure("unknown_result") from exc
         text = self._safe_text("\n".join(outputs), 12000)
         if not text and explicit_error:

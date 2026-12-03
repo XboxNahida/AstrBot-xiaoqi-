@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "feeding": {
+    "enabled": true,
+    "voice_enabled": true,
+    "voice_probability": 20
+  },
+  "weather": {
+    "enabled": true,
+    "cities": [
+      {
+        "id": 1815286,
+        "name": "成都",
+        "latitude": 30.66667,
+        "longitude": 104.06667,
+        "country": "中国",
+        "admin1": "四川"
+      },
+      {
+        "id": 6929460,
+        "name": "攀枝花",
+        "latitude": 26.58509,
+        "longitude": 101.71276,
+        "country": "中国",
+        "admin1": "四川"
+      }
+    ],
+    "cache_seconds": 1800,
+    "report_enabled": true,
+    "report_time": "08:00",
+    "rain_enabled": true,
+    "voice_enabled": true,
+    "voice_probability": 0
+  },
+  "media": {
+    "enabled": true,
+    "lyrics_enabled": true,
+    "animation_enabled": true,
+    "offset_seconds": 0.0,
+    "show_lyrics": false,
+    "word_lyrics": false,
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "system": {
+    "enabled": true,
+    "cpu_threshold": 85,
+    "memory_threshold": 95,
+    "gpu_threshold": 85,
+    "sustain_seconds": 30,
+    "cooldown_seconds": 600,
+    "sample_seconds": 10,
+    "cpu_enabled": true,
+    "memory_enabled": true,
+    "gpu_enabled": true,
+    "voice_enabled": true,
+    "voice_probability": 50
+  },
+  "apps": {
+    "enabled": true,
+    "rules": [],
+    "track_time": false,
+    "break_enabled": false,
+    "break_minutes": 60,
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "reminders": {
+    "enabled": false,
+    "rules": [],
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "phrases": {
+    "enabled": false,
+    "idle_enabled": false,
+    "return_enabled": false,
+    "idle_minutes": 30,
+    "return_minutes": 10,
+    "interval_minutes": 30,
+    "items": [],
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "hotkeys": {
+    "enabled": false,
+    "rules": []
+  },
+  "agent": {
+    "enabled": true,
+    "directory": "",
+    "animation_enabled": true,
+    "text_enabled": false,
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "usage": {
+    "enabled": true,
+    "directory": "",
+    "include_pet": true,
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "balance": {
+    "enabled": true,
+    "provider": "auto",
+    "profile_id": "",
+    "auto_refresh": false,
+    "refresh_minutes": 10,
+    "currency": "CNY",
+    "manual_balance": 0.0,
+    "prices": [],
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "behavior": {
+    "enabled": false,
+    "mode": "stationary",
+    "speed": 30,
+    "snap": true,
+    "flip": true,
+    "facing": "auto",
+    "locked": false,
+    "click_through": false,
+    "layer": "top",
+    "opacity": 100
+  },
+  "interaction": {
+    "enabled": true,
+    "fling_enabled": true,
+    "bounce_enabled": true,
+    "rope_enabled": true,
+    "gravity_enabled": true,
+    "sling_enabled": true,
+    "click_enabled": true,
+    "trail_enabled": false,
+    "auto_sleep": false,
+    "sleep_minutes": 10,
+    "gravity": 1000,
+    "restitution": 0.65,
+    "friction": 0.985,
+    "sling_power": 8.0
+  },
+  "resources": {
+    "enabled": false,
+    "selected": "",
+    "items": [],
+    "mirrored": false
+  },
+  "sound": {
+    "enabled": false,
+    "path": "",
+    "volume": 40,
+    "interval_ms": 800,
+    "voice_enabled": false,
+    "voice_probability": 0
+  },
+  "appearance": {
+    "enabled": false,
+    "background": "",
+    "accent": "#ff4e88",
+    "opacity": 100,
+    "title": "",
+    "icon": "",
+    "reduce_motion": false,
+    "remember_size": true,
+    "width": 820,
+    "height": 640,
+    "performance": "original"
+  },
+  "cloud": {
+    "enabled": false,
+    "system": false,
+    "weather": false,
+    "usage": false
+  }
+}

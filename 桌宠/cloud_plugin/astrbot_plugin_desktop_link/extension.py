@@ -27,7 +27,7 @@ class Extension:
     async def report(self, device, ws, data):
         facts = data.get('facts', {})
         kind = facts.get('_record_type') if isinstance(facts, dict) else None
-        if kind not in ('observation', 'qa_message', 'qa_delete'):
+        if kind not in ('observation', 'qa_message', 'qa_delete', 'interaction_daily'):
             return False
         identity = data.get('id')
         if not isinstance(identity, str) or not 0 < len(identity) <= 128:
@@ -37,6 +37,8 @@ class Extension:
             fresh = self.records.observation(device, identity, data.get('observed_at'), facts.get('text'))
         elif kind == 'qa_message':
             self.records.qa_message(device, data.get('observed_at'), facts)
+        elif kind == 'interaction_daily':
+            self.records.interaction_daily(device, data.get('observed_at'), facts)
         else:
             self.records.qa_delete(device, facts.get('conversation'))
         await ws.send_json({'type': 'report_ack', 'id': identity})

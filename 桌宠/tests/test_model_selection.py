@@ -59,7 +59,7 @@ def test_independent_chat_and_summary_validate_their_own_model(monkeypatch, kind
     original = client.original_controller
     original.bridge = SimpleNamespace(config=client.bridge_config)
     smart = SimpleNamespace(generation=1, closed=False, cfg=client.smart_cfg, original=original,
-        policy=SimpleNamespace(reserve=lambda *a, **kw: None, complete=lambda *a: None),
+        policy=SimpleNamespace(reserve=lambda *a, **kw: None, complete=lambda *a, **kw: None),
         usage_changed=SimpleNamespace(emit=lambda: None))
     result = SmartCompanion.generate_metered(smart, {}, 'synthetic-image' if kind == 'user' else None,
                                              kind, user_text='原问题')

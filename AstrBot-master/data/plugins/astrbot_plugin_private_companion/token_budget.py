@@ -1017,6 +1017,7 @@ class TokenBudgetMixin:
             if provider_key == "PRIVATE_READING_VISION_PROVIDER_ID":
                 provider_key = "PLUGIN_VISION_PROVIDER_ID"
             elif provider_key not in {
+                "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID",
                 "CONVERSATION_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID",
                 "CONVERSATION_TASK_PROVIDER_ID", "CONVERSATION_HUB_PROVIDER_ID",
                 "PLUGIN_VISION_PROVIDER_ID", "REACTION_EXPRESSION_EMBEDDING_PROVIDER_ID",

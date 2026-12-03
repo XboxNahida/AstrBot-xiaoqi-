@@ -526,6 +526,7 @@ def _initialize_world_and_model_config(self: Any, c: Any) -> None:
     self.task_progress_after_seconds = max(0, min(120, self._cfg_int(c, "task_progress_after_seconds", 90)))
     self.task_dashboard_primary_user_id = self._cfg_str(c, "task_dashboard_primary_user_id", "")
     self.enable_short_term_emotion = self._cfg_bool(c, "enable_short_term_emotion", False)
+    self.conversation_simple_chat_provider_id = self._cfg_str(c, "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID", "")
     self.conversation_chat_provider_id = self._cfg_str(c, "CONVERSATION_CHAT_PROVIDER_ID", "")
     self.conversation_chat_fallback_provider_id = self._cfg_str(c, "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID", "")
     self.conversation_task_provider_id = self._cfg_str(c, "CONVERSATION_TASK_PROVIDER_ID", "openai/gpt-6-sol") or "openai/gpt-6-sol"
@@ -1637,6 +1638,8 @@ def _initialize_review_and_group_config(self: Any, c: Any) -> None:
     self.dialogue_episode_provider_id = self._cfg_str(c, "DIALOGUE_EPISODE_PROVIDER_ID", "")
     self.relationship_analysis_provider_id = self._cfg_str(c, "RELATIONSHIP_ANALYSIS_PROVIDER_ID", "")
     self.response_review_provider_id = self._cfg_str(c, "RESPONSE_REVIEW_PROVIDER_ID", "")
+    self.enable_final_reply_polish = self._cfg_bool(c, "enable_final_reply_polish", False)
+    self.final_reply_polish_provider_id = self._cfg_str(c, "FINAL_REPLY_POLISH_PROVIDER_ID", "")
     self.troubleshooting_provider_id = self._cfg_str(c, "TROUBLESHOOTING_PROVIDER_ID", "")
     self.daily_review_provider_id = self._cfg_str(c, "DAILY_REVIEW_PROVIDER_ID", "")
     self.emotion_judgement_provider_id = self._cfg_str(c, "EMOTION_JUDGEMENT_PROVIDER_ID", "")

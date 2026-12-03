@@ -280,6 +280,8 @@ const featureSwitchExcludedKeys = new Set([
 ]);
 
 const providerLabels = {
+  CONVERSATION_SIMPLE_CHAT_PROVIDER_ID: "简单聊天模型",
+  FINAL_REPLY_POLISH_PROVIDER_ID: "最终语句润色模型",
   CONVERSATION_CHAT_PROVIDER_ID: "独立聊天模型",
   CONVERSATION_CHAT_FALLBACK_PROVIDER_ID: "独立聊天备用模型",
   CONVERSATION_TASK_PROVIDER_ID: "独立后台任务模型",
@@ -398,6 +400,8 @@ const noFallbackProviderKeys = new Set([
 ]);
 
 const optionalNoFallbackProviderKeys = new Set([
+  "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID",
+  "FINAL_REPLY_POLISH_PROVIDER_ID",
   "FAST_RESPONSE_PROVIDER_ID",
   "COMPLEX_REASONING_PROVIDER_ID",
   "CREATIVE_MODEL_PROVIDER_ID",
@@ -412,6 +416,8 @@ const quickProviderKeys = new Set([
 ]);
 
 const alwaysVisibleProviderKeys = new Set([
+  "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID",
+  "FINAL_REPLY_POLISH_PROVIDER_ID",
   "CONVERSATION_CHAT_PROVIDER_ID",
   "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID",
   "CONVERSATION_TASK_PROVIDER_ID",
@@ -538,7 +544,7 @@ function currentProviderConfigMode() {
 
 function providerAllowedInCurrentMode(key) {
   if (currentProviderConfigMode() === "centralized") {
-    return ["LLM_PROVIDER_ID", "CONVERSATION_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID", "CONVERSATION_HUB_PROVIDER_ID", "PLUGIN_VISION_PROVIDER_ID"].includes(key);
+    return ["LLM_PROVIDER_ID", "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID", "CONVERSATION_HUB_PROVIDER_ID", "PLUGIN_VISION_PROVIDER_ID", "FINAL_REPLY_POLISH_PROVIDER_ID"].includes(key);
   }
   if (alwaysVisibleProviderKeys.has(key)) return true;
   const mode = currentProviderConfigMode();
@@ -780,7 +786,9 @@ function hasUnsavedFeatureChanges() {
 }
 
 function hasUnsavedChanges() {
-  return hasUnsavedFeatureChanges() || hasUnsavedModuleFormChanges() || hasUnsavedTtsProviderChanges();
+  const polishDirty = state.finalPolishDraft !== undefined
+    && Boolean(state.finalPolishDraft) !== Boolean(state.overview?.settings?.enable_final_reply_polish);
+  return polishDirty || hasUnsavedFeatureChanges() || hasUnsavedModuleFormChanges() || hasUnsavedTtsProviderChanges();
 }
 
 function hasUnsavedTtsProviderChanges() {
@@ -978,6 +986,13 @@ function visibleConfigKey(key) {
 }
 
 const providerGuides = {
+  CONVERSATION_SIMPLE_CHAT_PROVIDER_ID: {
+    preference: "speed",
+    passiveImpact: "direct",
+    purpose: "中枢判为简单聊天时使用。附件先按内容分类，学术、题目解答或推导直接转主模型，普通图片聊天继续轻度处理。",
+    fit: "适合低延迟、支持工具和内容分类的模型；处理图片建议支持视觉。",
+    fallback: "留空不启用；失败依次转聊天主模型、聊天备用。可用普通工具，不能调用Codex或提交后台任务；需要时交接主聊天。",
+  },
   FAST_RESPONSE_PROVIDER_ID: {
     preference: "speed",
     passiveImpact: "direct",
@@ -1261,7 +1276,7 @@ const providerGroups = [
     id: "conversation",
     title: "聊天与办事分工",
     desc: "Gemini负责聊天和派发任务，后台固定使用本任务选定模型；默认GPT6，单次120秒，最多3次请求，不启用备用。",
-    keys: ["CONVERSATION_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID", "CONVERSATION_TASK_PROVIDER_ID", "CONVERSATION_TASK_FALLBACK_PROVIDER_ID", "CONVERSATION_HUB_PROVIDER_ID"],
+    keys: ["CONVERSATION_SIMPLE_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID", "FINAL_REPLY_POLISH_PROVIDER_ID", "CONVERSATION_TASK_PROVIDER_ID", "CONVERSATION_TASK_FALLBACK_PROVIDER_ID", "CONVERSATION_HUB_PROVIDER_ID"],
   },
   {
     id: "quick",
@@ -4845,6 +4860,7 @@ function normalizePhotoApiEndpoint(item = {}, index = 0) {
   const endpoint = item && typeof item === "object" ? item : {};
   const timeout = Number(endpoint.timeout_seconds ?? endpoint.timeout ?? 180);
   return {
+    provider_id: String(endpoint.provider_id || "").trim(),
     name: String(endpoint.name || endpoint.label || `在线 API ${index + 1}`).trim().slice(0, 80) || `在线 API ${index + 1}`,
     enabled: endpoint.enabled === undefined ? true : toBool(endpoint.enabled),
     platform: normalizePhotoApiPlatform(endpoint.platform || endpoint.external_image_api_platform || "auto"),
@@ -4908,7 +4924,9 @@ function photoApiEndpointDraft() {
 }
 
 function photoApiEndpointComplete(endpoint = {}) {
-  return Boolean(endpoint.enabled && endpoint.base_url && endpoint.api_key && endpoint.model);
+  return Boolean(endpoint.enabled && (endpoint.provider_id
+    ? state.availableProviders.some((item) => item.id === endpoint.provider_id)
+    : endpoint.base_url && endpoint.api_key && endpoint.model));
 }
 
 function photoApiEndpointEditorHiddenValue(endpoints) {
@@ -4943,6 +4961,7 @@ function photoApiEndpointFingerprint(endpoint, index = 0) {
   const item = normalizePhotoApiEndpoint(endpoint, index);
   return JSON.stringify({
     enabled: item.enabled,
+    provider_id: item.provider_id,
     platform: item.platform,
     base_url: item.base_url,
     api_key: item.api_key,
@@ -4968,7 +4987,8 @@ function photoApiEndpointResult(endpoint, index) {
   const saved = Array.isArray(state.imageApiStatus?.items) ? state.imageApiStatus.items[index] : null;
   if (!saved) return null;
   const item = normalizePhotoApiEndpoint(endpoint, index);
-  const matches = String(saved.platform || "auto") === item.platform
+  const matches = item.provider_id ? String(saved.provider_id || "") === item.provider_id
+    : String(saved.platform || "auto") === item.platform
     && String(saved.model || "") === item.model
     && photoApiComparableUrl(saved.base_url) === photoApiComparableUrl(item.base_url);
   const result = matches && saved.result && typeof saved.result === "object" ? saved.result : null;
@@ -4999,13 +5019,18 @@ function photoApiEndpointCardHtml(endpoint, index, total, options = {}) {
   const item = normalizePhotoApiEndpoint(endpoint, index);
   const ready = photoApiEndpointComplete(item);
   const result = options.showTests ? photoApiEndpointResult(item, index) : null;
+  const providers = [...state.availableProviders].sort((a, b) => {
+    const imageName = /image|imagine|picture|seedream|banana|imagen/i;
+    return Number(imageName.test(`${b.id} ${b.model}`)) - Number(imageName.test(`${a.id} ${a.model}`));
+  });
+  const known = providers.some((provider) => provider.id === item.provider_id);
   return `
     <article class="image-api-endpoint-card ${ready ? "ready" : "incomplete"}" data-image-api-index="${index}">
       <header>
         <div>
           <span class="image-api-endpoint-rank">#${index + 1}</span>
           <b>${escapeHtml(item.name || `在线 API ${index + 1}`)}</b>
-          <small>${escapeHtml(ready ? "配置完整" : "需要地址、Key 和图片模型")}</small>
+          <small data-image-api-readiness>${escapeHtml(ready ? "配置完整" : "请选择已配置的图片模型，或填写 API 配置")}</small>
         </div>
         <div class="image-api-endpoint-buttons">
           ${options.showTests ? `<button type="button" class="test" data-image-api-test data-index="${index}" ${!ready ? "disabled" : ""}>${result ? "重新纯文测试" : "纯文测试"}</button>` : ""}
@@ -5015,6 +5040,15 @@ function photoApiEndpointCardHtml(endpoint, index, total, options = {}) {
         </div>
       </header>
       <div class="image-api-endpoint-grid">
+        <label class="wide">
+          <span>生图／改图模型（已配置列表）</span>
+          <select data-image-api-field="provider_id" data-index="${index}">
+            <option value="">手动填写（兼容旧配置）</option>
+            ${providers.map((provider) => `<option value="${escapeHtml(provider.id)}"${provider.id === item.provider_id ? " selected" : ""}>${escapeHtml(provider.id)}</option>`).join("")}
+            ${item.provider_id && !known ? `<option value="${escapeHtml(item.provider_id)}" selected>${escapeHtml(`${item.provider_id} · 当前未加载`)}</option>` : ""}
+          </select>
+          <small>图片模型优先显示；选择后自动使用该模型的地址和密钥。请选支持生图／改图的模型。</small>
+        </label>
         <label>
           <span>启用</span>
           <input type="checkbox" data-image-api-field="enabled" data-index="${index}" ${item.enabled ? "checked" : ""}>
@@ -5037,15 +5071,15 @@ function photoApiEndpointCardHtml(endpoint, index, total, options = {}) {
           <span>宽高比</span>
           <input type="text" data-image-api-field="ratio" data-index="${index}" value="${escapeHtml(item.ratio)}" placeholder="Agnes / MiniMax 可填 1:1 / 2:3 / 16:9">
         </label>
-        <label class="wide">
+        <label class="wide" data-image-api-manual style="${item.provider_id ? "display:none" : ""}">
           <span>API 地址</span>
           <input type="text" data-image-api-field="base_url" data-index="${index}" value="${escapeHtml(item.base_url)}" placeholder="OpenAI: .../v1；MiniMax: .../v1/image_generation">
         </label>
-        <label>
+        <label data-image-api-manual style="${item.provider_id ? "display:none" : ""}">
           <span>API Key</span>
           <input type="password" data-image-api-field="api_key" data-index="${index}" value="${escapeHtml(item.api_key)}" placeholder="sk-...">
         </label>
-        <label>
+        <label data-image-api-manual style="${item.provider_id ? "display:none" : ""}">
           <span>图片模型</span>
           <input type="text" data-image-api-field="model" data-index="${index}" value="${escapeHtml(item.model)}" placeholder="gpt-image-1 / image-01 / qwen-image / seedream">
         </label>
@@ -5076,6 +5110,11 @@ function collectPhotoApiEndpointEditor(root = document) {
       else if (field === "timeout_seconds") endpoint[field] = Number(input.value || 180);
       else endpoint[field] = input.value;
     });
+    if (endpoint.provider_id) {
+      endpoint.base_url = "";
+      endpoint.api_key = "";
+      endpoint.model = "";
+    }
     return normalizePhotoApiEndpoint(endpoint, cardIndex);
   });
   state.imageApiEndpointDraft = endpoints;
@@ -30208,7 +30247,20 @@ function bindPhotoApiEndpointEditor(root = document) {
   if (!editor) return;
   editor.querySelectorAll("[data-image-api-field]").forEach((input) => {
     input.addEventListener(input.tagName === "SELECT" || input.type === "checkbox" ? "change" : "input", () => {
-      collectPhotoApiEndpointEditor(root);
+      const endpoints = collectPhotoApiEndpointEditor(root);
+      const card = input.closest("[data-image-api-index]");
+      const endpoint = endpoints?.[Number(card?.dataset.imageApiIndex)];
+      if (!card || !endpoint) return;
+      card.querySelectorAll("[data-image-api-manual]").forEach((label) => {
+        label.style.display = endpoint.provider_id ? "none" : "";
+      });
+      const ready = photoApiEndpointComplete(endpoint);
+      card.classList.toggle("ready", ready);
+      card.classList.toggle("incomplete", !ready);
+      const hint = card.querySelector("[data-image-api-readiness]");
+      if (hint) hint.textContent = ready ? "配置完整" : "请选择已配置的图片模型，或填写 API 配置";
+      const testButton = card.querySelector("[data-image-api-test]");
+      if (testButton) testButton.disabled = !ready;
     });
   });
   editor.querySelectorAll("[data-image-api-action]").forEach((button) => {
@@ -36605,9 +36657,10 @@ function switchTab(tabName) {
       ? "当前页面还有未保存的配置。离开此页面将放弃这些更改，确定继续吗？"
       : ttsDirty
         ? "TTS 还有未保存的 Provider、语种路由或语音策略。离开此页面将放弃这些更改，确定继续吗？"
-      : "功能开关还有未保存的更改。离开此页面将放弃这些更改，确定继续吗？";
+      : "当前配置还有未保存的更改。离开此页面将放弃这些更改，确定继续吗？";
     const confirmed = window.confirm(warning);
     if (!confirmed) return;
+    state.finalPolishDraft = undefined;
     if (featureDirty) discardAllFeatureChanges();
     if (moduleDirty) discardUnsavedModuleFormChanges();
     if (ttsDirty) discardUnsavedTtsProviderChanges();
@@ -38565,6 +38618,8 @@ $("#saveProvidersBtn").addEventListener("click", async () => {
     return;
   }
   const values = currentProviderValues();
+  const polishEnabled = Boolean(document.querySelector("[data-final-polish-enabled]")?.checked
+    ?? state.finalPolishDraft ?? state.overview?.settings?.enable_final_reply_polish);
   if (currentProviderConfigMode() === "centralized" && !String(values.LLM_PROVIDER_ID || "").trim()) {
     showToast("请先选择通用主模型，零散文本功能将跟随此模型", "error");
     return;
@@ -38586,6 +38641,7 @@ $("#saveProvidersBtn").addEventListener("click", async () => {
   const saved = await runAction(
     () => postJson("/settings/update", { settings: {
       provider_config_mode,
+      enable_final_reply_polish: polishEnabled,
       model_timeout_overrides: timeoutOverrides,
       model_request_attempt_overrides: attemptOverrides,
       ...taskModelValues,
@@ -38603,7 +38659,8 @@ $("#saveProvidersBtn").addEventListener("click", async () => {
   );
   if (!actionResultPersisted(saved)) return;
   state.overview = state.overview || {};
-  state.overview.settings = { ...(state.overview.settings || {}), provider_config_mode };
+  state.overview.settings = { ...(state.overview.settings || {}), provider_config_mode, enable_final_reply_polish: polishEnabled };
+  state.finalPolishDraft = undefined;
   state.providerDraft = {};
   state.providerTimeoutDraft = { ...timeoutOverrides };
   state.providerAttemptDraft = { ...attemptOverrides };

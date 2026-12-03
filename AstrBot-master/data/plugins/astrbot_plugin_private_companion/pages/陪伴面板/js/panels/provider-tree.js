@@ -229,6 +229,7 @@ window.PrivateCompanionProviderTree = (() => {
 
   function resolveProviderId(context, key, values = currentProviderValues(context)) {
     const { noFallbackProviderKeys, optionalNoFallbackProviderKeys } = context;
+    if (key === "FINAL_REPLY_POLISH_PROVIDER_ID") return values[key] || "";
     if (context.currentProviderConfigMode?.() === "centralized") {
       if (["PLUGIN_VISION_PROVIDER_ID", "PRIVATE_READING_VISION_PROVIDER_ID"].includes(key)) return values.PLUGIN_VISION_PROVIDER_ID || "";
       if (!key.startsWith("CONVERSATION_") && !embeddingProviderKeys.has(key)) return values.LLM_PROVIDER_ID || "";
@@ -393,6 +394,27 @@ window.PrivateCompanionProviderTree = (() => {
   function providerCardMarkup(context, key, label, providers) {
     const { providerGroupByKey, noFallbackProviderKeys, optionalNoFallbackProviderKeys, providerGuides, providerPreferenceMeta, providerPassiveImpactMeta, escapeHtml } = context;
     const selected = providers[key] || "";
+    if (key === "FINAL_REPLY_POLISH_PROVIDER_ID") {
+      const enabled = Boolean(context.state.finalPolishDraft ?? context.state.overview?.settings?.enable_final_reply_polish);
+      const timeout = providerTimeoutValuesForRender(context)[key] || "";
+      const usage = context.state.overview?.token_stats?.final_reply_polish || {};
+      const last = usage.last || {};
+      const lastStatus = last.time
+        ? `最近一次：${last.time} · ${last.success ? "润色成功" : "调用失败，已保留原文"} · ${last.provider || "未知模型"} · ${((Number(last.elapsed_ms) || 0) / 1000).toFixed(1)}秒${last.error ? ` · ${last.error}` : ""}`
+        : Number(usage.calls) > 0 ? `累计调用 ${Number(usage.calls)} 次；最近记录已过期`
+        : "暂无润色调用记录";
+      return `<article class="provider-card ${selected ? "configured" : "inherited"}" data-provider-card="${key}">
+        <strong class="provider-tree-title">${escapeHtml(label)}</strong>
+        <div class="provider-tree-body">
+          <label class="provider-field"><span><input type="checkbox" data-final-polish-enabled ${enabled ? "checked" : ""} /> 启用发送前最终润色</span></label>
+          <small>默认关闭。完整聊天回复携带当前会话人格，再调用一次独立模型润色，随后进行语音转换、分段和发送。失败保留原文；模型留空不调用。</small>
+          <p class="hint" data-final-polish-history>${escapeHtml(lastStatus)}。刷新页面更新调用状态；连接测试不计入实际润色调用。</p>
+          <label class="provider-field"><span>独立润色模型</span>${providerSelect(context, key, selected)}</label>
+          <label class="provider-field"><span>单次总超时（秒）</span><input type="number" min="5" max="600" step="1" data-provider-timeout="${key}" value="${escapeHtml(timeout)}" placeholder="默认30秒" /></label>
+          <div class="provider-row"><span class="hint">仅调用一次；独立于集中主模型</span><button type="button" data-provider-test="${key}">测试模型连接</button></div>
+          <span class="provider-status" data-provider-status="${key}"></span>
+        </div></article>`;
+    }
     const resolved = resolveProviderId(context, key, providers);
     const configured = Boolean(selected);
     const embeddingProvider = embeddingProviderKeys.has(key);
@@ -451,7 +473,7 @@ window.PrivateCompanionProviderTree = (() => {
           ${taskProvider ? `<label class="provider-field"><span>新GPT任务执行引擎</span><select data-task-execution-engine><option value="codex" ${taskValues.task_execution_engine === "codex" ? "selected" : ""}>Codex</option><option value="native" ${taskValues.task_execution_engine === "native" ? "selected" : ""}>原生</option></select><small>新GPT任务默认Codex；其他模型沿用原生；已有任务不迁移。</small></label>
           <label class="provider-field"><span>Codex默认思考程度</span><input type="text" maxlength="64" data-codex-reasoning-effort value="${escapeHtml(taskValues.codex_reasoning_effort)}" placeholder="low / medium / high / xhigh" /><small>也可填写模型支持的其他档位；新对话生效，Gemini可按对话修改。</small></label>
           <label class="provider-field"><span>最多请求次数（包含首次）</span><input type="number" min="1" step="1" data-task-model-attempts value="${escapeHtml(taskValues.task_model_max_attempts)}" /><small>默认3次＝首次1次＋重试2次；固定当前模型，不自动使用备用。Gemini可按任务覆盖。</small></label>` : ""}
-          ${embeddingProvider || taskProvider || key === "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID" || (key === "CONVERSATION_CHAT_PROVIDER_ID" && context.currentProviderConfigMode?.() === "centralized") ? "" : `<label class="provider-field provider-fallback-field">
+          ${embeddingProvider || taskProvider || key === "CONVERSATION_SIMPLE_CHAT_PROVIDER_ID" || key === "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID" || (key === "CONVERSATION_CHAT_PROVIDER_ID" && context.currentProviderConfigMode?.() === "centralized") ? "" : `<label class="provider-field provider-fallback-field">
             <span>备用模型 <small>主模型失败、超时、Token 超限或空响应时按本卡次数尝试</small></span>
             ${providerFallbackSelect(context, key, fallbackValue)}
           </label>`}
@@ -686,6 +708,9 @@ window.PrivateCompanionProviderTree = (() => {
 
   function bindProviderTests(context, root = context.document) {
     const { document } = context;
+    root.querySelectorAll("[data-final-polish-enabled]").forEach((input) => {
+      input.addEventListener("change", () => { context.state.finalPolishDraft = input.checked; });
+    });
     root.querySelectorAll("[data-task-model-timeout], [data-task-model-attempts], [data-task-execution-engine], [data-codex-reasoning-effort]").forEach((input) => {
       input.addEventListener("input", () => {
         try { context.state.taskModelDraft = currentTaskModelValues(context); } catch (_error) { /* Validate again on save. */ }
@@ -757,7 +782,8 @@ window.PrivateCompanionProviderTree = (() => {
       document.getElementById("providerSummary").textContent = "集中配置：聊天、主模型、中枢独立选择主备；图片与语音在上方固定入口。";
       document.getElementById("providerFlow").textContent = `零散文本功能 → ${providers.LLM_PROVIDER_ID || "AstrBot 默认模型"}；备用 → ${providerFallbackValuesForRender(context).LLM_PROVIDER_ID || "未启用"}。后台模型不受集中配置影响。`;
       document.getElementById("providerForm").innerHTML = [
-        { id: "central-chat", title: "聊天模型", desc: "负责日常回复、任务派发和后台进度反馈。", keys: ["CONVERSATION_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID"] },
+        { id: "central-chat", title: "聊天模型", desc: "简单聊天可先走轻度模型；复杂内容与任务交给主模型，失败按主备顺序回退。", keys: ["CONVERSATION_SIMPLE_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_PROVIDER_ID", "CONVERSATION_CHAT_FALLBACK_PROVIDER_ID"] },
+        { id: "central-polish", title: "最终发送润色", desc: "可选的第二次语言处理，使用当前会话人格。", keys: ["FINAL_REPLY_POLISH_PROVIDER_ID"] },
         { id: "central-main", title: "主模型及备用", desc: "日程、创作、情绪、提示词整理等零散文本功能自动跟随，旧分流值不参与。", keys: ["LLM_PROVIDER_ID"] },
         { id: "central-hub", title: "中枢模型及备用", desc: "独立负责消息预处理和回复资格判断，保留现有超时与重试策略。", keys: ["CONVERSATION_HUB_PROVIDER_ID"] },
       ].map((group) => providerGroupMarkup(context, group, group.keys.map((key) => [key, providerLabels[key]]), providers)).join("");

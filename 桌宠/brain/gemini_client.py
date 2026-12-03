@@ -619,7 +619,8 @@ class GeminiCritiqueEngine:
         scene: str,
         window_title: str,
         process_name: str,
-        image_b64: Optional[str] = None
+        image_b64: Optional[str] = None,
+        *, observation_context: str | None = None
     ) -> str:
         self._model_result.success = False
         observation_callback = self.observation_callback
@@ -645,6 +646,8 @@ class GeminiCritiqueEngine:
             persona_style=persona_style,
             history_context=history_context
         )
+        if observation_context:
+            user_prompt += '\n当前只读观察事实：\n' + observation_context
 
         if request_handler is not None:
             text = request_handler(sys_prompt, user_prompt, image_b64, pet_name)

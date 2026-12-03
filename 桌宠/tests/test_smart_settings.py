@@ -46,6 +46,12 @@ def test_all_schema_fields_have_real_controls_and_round_trip(tmp_path):
             elif key in ("dnd_start", "dnd_end"):
                 assert isinstance(control, QTimeEdit)
                 control.setTime(QTime(12, 34))
+            elif key == 'strategy':
+                assert isinstance(control, QComboBox)
+                control.setCurrentIndex(control.findData('legacy'))
+            elif key == 'event_settings':
+                control.controls['daily_limit'].setValue(321)
+                control.interactions['drag']['threshold'].setValue(4)
         for controls in panel.controls["voice_sources"].values():
             controls["enabled"].setChecked(False)
             controls["probability"].setValue(0)
@@ -56,6 +62,9 @@ def test_all_schema_fields_have_real_controls_and_round_trip(tmp_path):
         assert received == [loaded]
         assert loaded["dnd_start"] == "12:34"
         assert loaded["enabled"] is True
+        assert loaded['strategy'] == 'legacy'
+        assert loaded['event_settings']['daily_limit'] == 321
+        assert loaded['event_settings']['interactions']['drag']['threshold'] == 4
         assert loaded["voice_sources"]["user"] == {"enabled": False, "probability": 0}
         assert "已保存" in panel.status_label.text()
     finally:

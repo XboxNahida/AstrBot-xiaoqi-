@@ -4,7 +4,6 @@
 **/.pytest*/
 **/.ruff_cache/
 /.test*/
-**/.tmp*/
 /config.json
 /memory.json
 /companion_*.json
@@ -28,3 +27,8 @@
 /user_resources/
 /build/
 /dist/
+
+/live_voice_settings.json
+/features_*.sqlite*
+!/发布预设/
+!/发布预设/*.json

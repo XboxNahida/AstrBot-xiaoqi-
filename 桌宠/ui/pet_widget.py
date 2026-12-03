@@ -196,9 +196,8 @@ class DesktopPetWidget(QWidget):
 
     # Mouse drag & click & wheel events
     def wheelEvent(self, event):
-        """Scroll mouse wheel over pet to cycle outfits instantly!"""
-        self.cycle_next_outfit()
-        event.accept()
+        """滚轮不切换表情；保留中键和菜单的显式选择。"""
+        event.ignore()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:

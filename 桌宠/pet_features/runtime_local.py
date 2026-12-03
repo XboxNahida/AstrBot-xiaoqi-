@@ -37,9 +37,13 @@ class LocalFeatures:
         if not hasattr(self, "interaction"):
             self.interaction = PetInteraction(pet, blocked=lambda: bool(
                 getattr(pet, '_desktop_auto_moving', False)
+                or self.tools.quick_locked
                 or (self.cfg["behavior"]["enabled"] and self.cfg["behavior"]["locked"])))
             self.interaction.visual = InteractionVisual(pet)
             pet.feature_interaction = self.interaction
+            smart = getattr(self.controller, 'smart', None)
+            if smart is not None and hasattr(smart, 'handle_interaction'):
+                self.interaction.interacted.connect(smart.handle_interaction)
         self.interaction.configure(self.cfg["interaction"])
         # 观察器先收按下/释放，再交给可能吞事件的物理过滤器。
         pet.removeEventFilter(self.tools)
@@ -145,7 +149,17 @@ class LocalFeatures:
         self.apply(self.panel.config)
 
     def handle_local(self, action):
-        if action in ("tools:sleep", "tools:wake"):
+        if action == "tools:toggle_input_lock":
+            if self.tools is None:
+                self.configure_local()
+            self.tools.quick_locked = not self.tools.quick_locked
+            if self.tools.quick_locked:
+                self.interaction.stop()
+            self.tools.apply(self.cfg["behavior"])
+            text = ("桌宠已锁定，鼠标穿透已开启；再次按快捷键可解锁。" if self.tools.quick_locked
+                    else "桌宠已解锁，已恢复原鼠标设置。")
+            self.controller.pet.show_critique(text)
+        elif action in ("tools:sleep", "tools:wake"):
             if not hasattr(self, "interaction"):
                 self.configure_local()
             if action == "tools:sleep":

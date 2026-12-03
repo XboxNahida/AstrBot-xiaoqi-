@@ -3,6 +3,19 @@ import pytest
 from hotkey_config import DEFAULT_KEYS, ConfiguredHotkeys, HotkeyStore, parse_keys
 
 
+def test_input_lock_key_old_config_default_and_combination_roundtrip(tmp_path):
+    from hotkey_config import KEY_LABELS
+    store = HotkeyStore(tmp_path / 'keys.json')
+    store.path.write_text('{"critique":"Ctrl+F9"}', encoding='utf-8')
+    assert store.load()['input_lock'] == ''
+    assert '鼠标穿透' in KEY_LABELS['input_lock']
+    values = dict(store.load(), input_lock='Ctrl+Alt+L')
+    store.save(values)
+    assert store.load()['input_lock'] == 'Ctrl+Alt+L'
+    with pytest.raises(ValueError):
+        store.validate(dict(values, input_lock='Ctrl+F9'))
+
+
 def test_combinations_roundtrip_disabled_and_conflicts(tmp_path):
     store = HotkeyStore(tmp_path / "keys.json")
     assert store.load() == DEFAULT_KEYS

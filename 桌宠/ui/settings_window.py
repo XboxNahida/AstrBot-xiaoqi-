@@ -525,16 +525,20 @@ class SettingsWindow(QMainWindow):
         box_sense_l.addLayout(scene_h, 2, 0, 1, 2)
 
         # Autostart checkbox
-        self.chk_autostart = QCheckBox("开机自动在后台启动哈Gemi (Windows 自启动)")
+        self.chk_autostart = QCheckBox("开机自动启动哈Gemi (Windows 自启动)")
         box_sense_l.addWidget(self.chk_autostart, 3, 0, 1, 2)
+
+        self.chk_start_minimized = QCheckBox("启动时隐藏设置窗口，仅显示桌宠")
+        self.chk_start_minimized.setToolTip("手动启动和开机启动均适用；可通过右键、托盘或再次启动程序打开设置。")
+        box_sense_l.addWidget(self.chk_start_minimized, 4, 0, 1, 2)
 
         # Persistent Memory checkbox
         self.chk_memory = QCheckBox("开启长期记忆 (跨会话/开机后依然记住前情，保存在本地 memory.json)")
-        box_sense_l.addWidget(self.chk_memory, 4, 0, 1, 2)
+        box_sense_l.addWidget(self.chk_memory, 5, 0, 1, 2)
 
         # Auto check update checkbox
         self.chk_auto_update = QCheckBox("启动时自动检查新版本与最新公告 (GitHub Releases)")
-        box_sense_l.addWidget(self.chk_auto_update, 5, 0, 1, 2)
+        box_sense_l.addWidget(self.chk_auto_update, 6, 0, 1, 2)
 
         layout.addWidget(box_sense)
 
@@ -921,6 +925,7 @@ class SettingsWindow(QMainWindow):
             self.chk_work.setChecked(cfg.get("comment_on_work", True))
 
             self.chk_autostart.setChecked(self.config_mgr.is_autostart_enabled())
+            self.chk_start_minimized.setChecked(cfg.get("start_minimized", False))
             self.chk_memory.setChecked(cfg.get("enable_persistent_memory", True))
             self.chk_auto_update.setChecked(cfg.get("auto_check_update", True))
 
@@ -1439,7 +1444,10 @@ class SettingsWindow(QMainWindow):
         )
         if ret == QMessageBox.StandardButton.Yes:
             from brain.context_memory import ContextMemoryManager
-            ContextMemoryManager().clear()
+            memory = ContextMemoryManager()
+            if memory.clear() is False:
+                QMessageBox.warning(self, "记忆未清空", memory.last_save_error)
+                return
             self.logger.info("用户在控制台清空了全部前情上下文记忆！")
             self.log_browser.append("<br><span style='color:#ff5555; font-weight:bold;'>[MEMORY] 长期上下文记忆已全部清空归零。</span>")
             QMessageBox.information(self, "已清空", "长期记忆已全部清空归零喵！")
@@ -1536,6 +1544,7 @@ class SettingsWindow(QMainWindow):
             "tencent_secret_id": tencent_secret_id,
             "tencent_secret_key": tencent_secret_key,
             "auto_mode": auto_mode,
+            "start_minimized": self.chk_start_minimized.isChecked(),
             "cooldown_seconds": cooldown,
             "comment_on_games": comment_games,
             "comment_on_videos": comment_videos,
@@ -1561,7 +1570,10 @@ class SettingsWindow(QMainWindow):
             "custom_system_prompt": custom_prompt,
             "outfits": outfits
         }
-        self.config_mgr.save(new_cfg)
+        if self.config_mgr.save(new_cfg) is False:
+            self.logger.error(self.config_mgr.last_save_error)
+            QMessageBox.warning(self, "设置未保存", self.config_mgr.last_save_error)
+            return
 
         # Autostart
         self.config_mgr.set_autostart(self.chk_autostart.isChecked())

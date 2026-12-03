@@ -102,7 +102,7 @@ Set dashboard.host in data/cmd_config.json to enable remote access.
 
 在家目录下的 `.astrbot` 目录下。
 
-- Windows: `PUBLIC_USER_HOME\.astrbot`
+- Windows: `C:\Users\你的用户名\.astrbot`
 - MacOS / Linux: `/Users/你的用户名/.astrbot` 或者 `/home/你的用户名/.astrbot`
 
 ### 通过 AstrBot Launcher 安装的 AstrBot，data 目录在哪？
@@ -111,7 +111,7 @@ Set dashboard.host in data/cmd_config.json to enable remote access.
 
 如果是新版本的 AstrBot Launcher（可视化），data 目录在家目录下的 `.astrbot_launcher` 目录下。
 
-- Windows: `PUBLIC_USER_HOME\.astrbot_launcher`
+- Windows: `C:\Users\你的用户名\.astrbot_launcher`
 - MacOS / Linux: `/Users/你的用户名/.astrbot_launcher` 或者 `/home/你的用户名/.astrbot_launcher`
 
 ### 机器人在群聊无法聊天

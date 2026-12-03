@@ -23,14 +23,14 @@ class CodexDialogueTool(FunctionTool):
             description=(
                 "直接管理独立Codex对话，每个对话关联后台任务列表的一条task_id。"
                 "create创建返回task_id/thread_id和真实状态，接收不等于完成；"
-                "显式create只支持实际GPT模型，网页关闭Codex则engine_disabled，非GPT则unsupported_model，不另建原生任务。"
-                "普通pc_submit_task_intent默认新GPT走Codex、非GPT或网页native走原生。"
-                "model_id必须先查pc_list_task_models，沿用网页目录的真实ID。"
+                "create支持后台独立路由清单中的GPT、Claude、Gemini、Grok、DeepSeek等对话模型；网页关闭Codex则engine_disabled，未接入路由则unsupported_model。"
+                "普通pc_submit_task_intent中已接入独立路由的新任务走Codex；网页native时走原生。"
+                "model_id必须先查pc_list_task_models，沿用网页目录的真实ID；优先遵守用户指定，未指定时可按任务选择可用模型。切换仅影响该任务，不修改前台或桌面CCSwitch。"
                 "model_id/reasoning_effort仅用于create/guide/resume，不适用的参数会明确拒绝。"
                 "list/read按需查看真实工具时间线，无需执行授权；不要持续轮询模型。"
                 "guide引导同线程，运行中模型/思考程度修改只应用下一turn，原turnId继续接收引导；"
                 "stop停止当前轮，resume核对进度续做，不自动重放旧操作。"
-                "默认思考程度medium，可按对话改为模型支持的非空档位（如low/medium/high/xhigh），不修改Gemini。"
+                "默认思考程度以pc_list_task_models的defaults为准，可按对话改为模型支持的档位，不修改前台Gemini。"
                 "task_id/thread_id从真实回执选取，双ID必须一致。Codex自行压缩，无需每次重复整段聊天。"
             ),
             parameters={

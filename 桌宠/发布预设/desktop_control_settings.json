@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "cloud_enabled": false,
+  "allow_original": true,
+  "move_pet": true,
+  "pause_on_input": false,
+  "prefer_controls": true,
+  "profile_id": "11a3000d37014325b44414900e2acce6",
+  "max_steps": 20,
+  "max_seconds": 180
+}

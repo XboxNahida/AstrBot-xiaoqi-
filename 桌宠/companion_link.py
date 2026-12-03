@@ -11,6 +11,7 @@ import threading
 import time
 import uuid
 from concurrent.futures import Future
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import aiohttp
@@ -90,6 +91,12 @@ class CommandJournal:
 
     def queue_report(self, message):
         with self.lock:
+            facts = message.get('facts', {})
+            if isinstance(facts, dict) and facts.get('_record_type') == 'interaction_daily':
+                self._queue_daily(message)
+                self._prune_daily()
+                self.db.commit()
+                return
             self.db.execute(
                 "INSERT OR IGNORE INTO outbox VALUES(?,?)",
                 (self._key(message["id"]), json.dumps(message, ensure_ascii=False)),
@@ -104,8 +111,45 @@ class CommandJournal:
                             "OR (json_extract(body,'$.facts._record_type')='observation' AND json_extract(body,'$.observed_at')<?)", (day, now-172800))
             self.db.commit()
 
+    def _prune_daily(self):
+        self.db.execute("DELETE FROM outbox WHERE json_extract(body,'$.facts._record_type')='interaction_daily' "
+                        "AND json_extract(body,'$.observed_at')<?", (time.time() - 172800,))
+
+    def _queue_daily(self, message):
+        facts, at = message['facts'], message.get('observed_at')
+        counts, revision = facts.get('counts'), facts.get('revision')
+        keys = {'click', 'drag', 'fling', 'sling', 'candidate', 'hit', 'success', 'failure'}
+        if type(revision) is not int or revision < 1 or not isinstance(counts, dict) or set(counts) != keys or any(type(v) is not int or v < 0 for v in counts.values()):
+            raise ValueError('互动日累计次数或版本无效')
+        if isinstance(at, bool) or not isinstance(at, (int, float)) or not math.isfinite(at) or at > time.time() + 300:
+            raise ValueError('互动日累计时间无效')
+        offset = facts.get('utc_offset_minutes', 480)
+        if type(offset) is not int or not -840 <= offset <= 840:
+            raise ValueError('互动日累计时区偏移无效')
+        try:
+            day = datetime.fromtimestamp(at, timezone(timedelta(minutes=offset))).date().isoformat()
+        except (ValueError, OverflowError, OSError) as exc:
+            raise ValueError('互动日累计时间无效') from exc
+        if facts.get('date') != day:
+            raise ValueError('互动日累计日期与时间不符')
+        rows = self.db.execute("SELECT id,body FROM outbox WHERE substr(id,1,?)=? "
+                               "AND json_extract(body,'$.facts._record_type')='interaction_daily' "
+                               "AND json_extract(body,'$.facts.date')=?",
+                               (len(self.scope) + 1, self.scope + '\x1f', day)).fetchall()
+        for _, body in rows:
+            old = json.loads(body)['facts']
+            if revision <= old['revision'] or any(counts[key] < value for key, value in old['counts'].items()):
+                return
+        # 新ID保留到ACK；旧报告的迟到ACK不会删除本次累计。
+        for identity, _ in rows:
+            self.db.execute('DELETE FROM outbox WHERE id=?', (identity,))
+        self.db.execute('INSERT OR REPLACE INTO outbox VALUES(?,?)',
+                        (self._key(message['id']), json.dumps(message, ensure_ascii=False)))
+
     def reports(self, include_records=True):
         with self.lock:
+            self._prune_daily()
+            self.db.commit()
             return [
                 json.loads(row[0])
                 for row in self.db.execute(
@@ -264,10 +308,17 @@ class DeviceLink(QObject):
     async def _pump_reports(self, ws):
         while not self.stopping.is_set():
             for report in self.journal.reports(include_records='records' in self.capabilities):
-                if report.get('facts', {}).get('_record_type') and 'records' not in self.capabilities:
+                if not self._supports_report(report):
                     continue
                 await ws.send_json(report)
             await asyncio.sleep(5)
+
+    def _supports_report(self, message):
+        facts = message.get('facts', {})
+        kind = facts.get('_record_type') if isinstance(facts, dict) else None
+        if kind == 'interaction_daily':
+            return 'interaction_daily' in self.capabilities
+        return not kind or 'records' in self.capabilities
 
     async def _receive(self, message):
         if await self.desktop_remote.receive(message, self.ws, self.journal.scope):
@@ -323,7 +374,7 @@ class DeviceLink(QObject):
                 or self.journal.scope != scope
             ):
                 raise ValueError("云端连接已改变，本次请求未发送")
-            if message.get('facts', {}).get('_record_type') and 'records' not in self.capabilities:
+            if not self._supports_report(message):
                 return  # 新记录留在本地待发，不能被旧插件写进永久旧汇报。
             await ws.send_json(message)
 

@@ -221,9 +221,6 @@ async def _send_task_notice(plugin: Any, event: Any, kind: str) -> bool:
                     continue
                 if any(host in str(provider.provider_config.get("api_base", "")) for host in decoded_blocked):
                     continue
-                family = f"{identity} {provider.get_model()} {provider.provider_config.get('model', '')}".casefold()
-                if any(name in family for name in ("gpt", "claude")):
-                    continue
                 options = {"timeout": getattr(plugin, "model_timeout_overrides", {}).get(key, 60)}
                 if key in getattr(plugin, "model_request_attempt_overrides", {}):
                     options["request_max_retries"] = 1
@@ -541,20 +538,30 @@ def configure_conversation_request(plugin: Any, event: Any, req: Any) -> None:
             for host in decoded_blocked
         ):
             raise ValueError("聊天模型端点已被 AstrBot 核心拦截，请更换可用端点。")
-        family = " ".join(
-            (
-                identity,
-                str(provider.get_model() or ""),
-                str(provider.provider_config.get("model") or ""),
-            )
-        ).casefold()
-        if any(name in family for name in ("gpt", "claude")):
-            raise ValueError("聊天及聊天备用模型不能选择 GPT 或 Claude。")
         if identity not in ids:
             ids.append(identity)
     req.model = None
     req.disable_streaming = True
     req.required_tool_names = ()
+    simple_identity = str(getattr(plugin, "conversation_simple_chat_provider_id", "") or "").strip()
+    simple_selected = (
+        route == "chat" and getattr(decision, "chat_complexity", "simple") != "normal"
+        and not getattr(decision, "task_manage", False) and bool(simple_identity)
+        and simple_identity != ids[0]
+    )
+    if simple_selected:
+        simple_provider = plugin.context.get_provider_by_id(simple_identity)
+        if (
+            isinstance(simple_provider, Provider)
+            and simple_provider.provider_config.get("enable") is not False
+            and not any(host in str(simple_provider.provider_config.get("api_base", "")) for host in decoded_blocked)
+        ):
+            setattr(event, "_private_companion_simple_chat_ids", (simple_identity, *ids))
+        else:
+            simple_selected = False
+            logger.warning("Simple chat provider unavailable; using main chat: provider=%s", simple_identity)
+    if not simple_selected:
+        setattr(event, "_private_companion_simple_chat_ids", ())
     setattr(event, "_private_companion_chat_provider_ids", ids)
     setattr(event, "_private_companion_conversation_route", route)
     setattr(
@@ -570,18 +577,24 @@ def configure_conversation_request(plugin: Any, event: Any, req: Any) -> None:
         setattr(event, "_private_companion_capability_decision", decision)
         req.provider_id = ids[0]
         req.fallback_provider_ids = ids[1:]
+        if simple_selected:
+            req.provider_id = simple_identity
+            req.fallback_provider_ids = [identity for identity in ids if identity != simple_identity]
         req.final_response_only = False
         timeouts = getattr(plugin, "model_timeout_overrides", {})
         attempts = getattr(plugin, "model_request_attempt_overrides", {})
+        configured_policies = set()
         for key, identity in (
+            ("CONVERSATION_SIMPLE_CHAT_PROVIDER_ID", simple_identity if simple_selected else ""),
             ("CONVERSATION_CHAT_PROVIDER_ID", ids[0]),
             ("CONVERSATION_CHAT_FALLBACK_PROVIDER_ID", ids[1] if len(ids) > 1 else ""),
         ):
-            if identity:
+            if identity and identity not in configured_policies:
                 policy = {"max_attempts": attempts.get(key, 2)}
                 if timeouts.get(key) is not None:
                     policy["timeout"] = timeouts[key]
                 req.provider_request_settings[identity] = policy
+                configured_policies.add(identity)
         expressive_tools = {
             "pc_generate_photo": "image_generate",
             "pc_find_reaction_image": "emoji",
@@ -667,7 +680,8 @@ def configure_conversation_request(plugin: Any, event: Any, req: Any) -> None:
             if route == "mixed" and task_text:
                 req.prompt = task_text
     logger.info(
-        "Companion request route selected: route=%s provider=%s", route, req.provider_id
+        "Companion request route selected: route=%s provider=%s complexity=%s simple=%s",
+        route, req.provider_id, getattr(decision, "chat_complexity", "simple"), simple_selected,
     )
 
 
@@ -776,9 +790,6 @@ async def present_task_response(plugin: Any, event: Any, resp: Any) -> None:
                 host in str(provider.provider_config.get("api_base", ""))
                 for host in decoded_blocked
             ):
-                continue
-            family = f"{identity} {provider.get_model()} {provider.provider_config.get('model', '')}".casefold()
-            if any(name in family for name in ("gpt", "claude")):
                 continue
             options = {"timeout": getattr(plugin, "model_timeout_overrides", {}).get(key, 60)}
             if key in getattr(plugin, "model_request_attempt_overrides", {}):
