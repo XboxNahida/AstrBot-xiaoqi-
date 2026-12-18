@@ -35,6 +35,8 @@ def test_runtime_start_stop_stale_epoch_and_plain_bubble(tmp_path, monkeypatch):
             self.notify('finished', None)
         def stop(self):
             self.finished.set()
+        def set_muted(self, muted):
+            self.muted = muted
     original = SimpleNamespace(_is_analyzing=False, bridge=SimpleNamespace(summary_busy=False),
         voice_input=SimpleNamespace(busy=False), desktop_control=None,
         config_mgr=SimpleNamespace(get=lambda k, d=None: d),
@@ -44,20 +46,25 @@ def test_runtime_start_stop_stale_epoch_and_plain_bubble(tmp_path, monkeypatch):
     monkeypatch.setattr('live_voice.runtime.connection', lambda cfg, ctrl: ('ws://127.0.0.1', {}))
     live = LiveController(original, panel, session_factory=Session, audio_factory=lambda **kw: FakeAudio())
     live.open()
-    assert not live.busy and not sessions
-    assert live.start()
     assert live.busy and speakers == ['stop']
-    pump_until(lambda: '连续通话中' in live.window.status.text())
+    assert len(sessions) == 1 and live.window.isVisible() and not live.window.transcript_window.isVisible()
+    pump_until(lambda: '聆听中' in live.window.status.text())
     old = live.generation
     sessions[0].notify('output', '你好')
+    pump_until(lambda: bubbles[-1] == '你好')  # 不等turnComplete。
+    sessions[0].notify('output', '世界')
+    pump_until(lambda: bubbles[-1] == '你好世界')
+    live.window.mute.click()
+    assert sessions[0].muted and '已静音' in live.window.status.text()
     sessions[0].notify('turn_complete', None)
-    pump_until(lambda: bubbles == ['你好'])
+    APP.processEvents()
     assert not live.start() and len(sessions) == 1
     live.stop()
     pump_until(lambda: not live.busy)
     assert '迟到' not in live.window.transcript.toPlainText()
+    assert not live.window.isVisible() and not live.window.transcript_window.isVisible()
     assert live.start()
-    live.event.emit(old, 'finished', None)
+    live.event_received.emit(old, 'finished', None)
     APP.processEvents()
     assert live.busy
     live.close()
@@ -111,3 +118,110 @@ def test_original_runtime_installs_live_tab_menu_tray_and_empty_hotkey(smart_run
     monkeypatch.setattr(runtime.controller.live_voice, 'open', lambda: opened.append(1))
     next(a for a in menu.actions() if '实时语音' in a.text()).trigger()
     assert opened == [1]
+
+
+def test_interruption_clears_streaming_bubble_and_stale_epoch_cannot_restore_it(smart_runtime, monkeypatch):
+    live = smart_runtime.controller.live_voice
+    live.busy = True
+    live._ensure_window()
+    live.view.begin()
+    live._event(live.generation, 'ready', None)
+    live._event(live.generation, 'output', '旧回复还没说完')
+    assert smart_runtime.pet.bubble.label.text() == '旧回复还没说完'
+    assert not smart_runtime.pet.bubble.type_timer.isActive()
+    live._event(live.generation, 'interrupted', None)
+    assert live.output == '' and '旧回复' not in smart_runtime.pet.bubble._full_text
+    assert not smart_runtime.pet.bubble.isVisible()
+    assert '聆听中' in live.window.status.text()
+    live._event(live.generation - 1, 'output', '迟到')
+    assert '迟到' not in smart_runtime.pet.bubble._full_text
+    live._event(live.generation, 'finished', None)
+    assert not live.busy
+
+
+def test_menu_text_and_shortcut_are_single_step_toggles(smart_runtime, monkeypatch, tmp_path):
+    live = smart_runtime.controller.live_voice
+    names = lambda: [a.text() for a in smart_runtime.pet._build_context_menu().actions()]
+    assert any('开启实时语音' in n for n in names())
+    live.busy = True
+    assert any('结束实时语音' in n for n in names())
+    tray = smart_runtime.tray.contextMenu()
+    tray.aboutToShow.emit()
+    assert any('结束实时语音' in a.text() for a in tray.actions())
+    calls = []
+    monkeypatch.setattr(live, 'open', lambda: calls.append('toggle'))
+    from desktop_bindings import install_bindings
+    from hotkey_config import ConfiguredHotkeys
+    monkeypatch.setattr(ConfiguredHotkeys, 'apply', lambda self, values, *a, **kw: setattr(self, 'bindings', values))
+    manager = install_bindings(smart_runtime, tmp_path)
+    manager.callbacks['live_voice']()
+    assert calls == ['toggle']
+    live.busy = False
+
+
+def test_output_chunks_do_not_get_erased_by_late_input_or_grow_bubble_offscreen(smart_runtime):
+    live = smart_runtime.controller.live_voice
+    live.busy = True
+    live._ensure_window()
+    live.view.begin()
+    live._event(live.generation, 'output', '回复' * 1000)
+    live._event(live.generation, 'input', '延迟收到的用户转写')
+    assert live.output == '回复' * 1000
+    assert len(smart_runtime.pet.bubble._full_text) <= 350
+    assert '回复' * 1000 in live.window.transcript.toPlainText()
+    live._event(live.generation, 'finished', None)
+
+
+def test_live_close_clears_owned_bubble_and_restores_random_without_waiting_network(smart_runtime):
+    live = smart_runtime.controller.live_voice
+    live.busy = True
+    live._ensure_window()
+    previous = getattr(smart_runtime.pet, 'random_actions_enabled', None)
+    live.view.begin()
+    live._bubble('尚在输出')
+    live.close()
+    assert not smart_runtime.pet.bubble.isVisible()
+    assert getattr(smart_runtime.pet, 'random_actions_enabled', None) == previous
+    assert not live.follow_timer.isActive()
+    live._event(live.generation, 'finished', None)
+
+
+def test_event_filter_during_partial_qobject_teardown_is_safe(smart_runtime):
+    from PyQt6.QtCore import QEvent
+    live = smart_runtime.controller.live_voice
+    original = live.original
+    del live.original
+    try:
+        assert live.eventFilter(smart_runtime.pet, QEvent(QEvent.Type.Move)) is False
+    finally:
+        live.original = original
+
+
+def test_call_finish_restores_critique_tts_and_preserves_settings(smart_runtime, monkeypatch):
+    import copy
+
+    live = smart_runtime.controller.live_voice
+    original = smart_runtime.controller
+    saved_config = copy.deepcopy(original.config_mgr.config)
+    saved_enabled = original.speaker.enabled
+    timer_active = original.monitor_timer.isActive()
+    class Session:
+        def __init__(self, *args):
+            self.notify = args[-1]
+            self.finished = threading.Event()
+        def run(self):
+            self.notify('ready', None)
+            self.finished.wait(3)
+            self.notify('finished', None)
+        def stop(self):
+            self.finished.set()
+    monkeypatch.setattr('live_voice.runtime.connection', lambda *args: ('ws://127.0.0.1', {}))
+    live.session_factory, live.audio_factory = Session, lambda **kw: FakeAudio()
+    assert live.start()
+    assert original.smart.blocked() and original.speaker._blocker()
+    live.stop()
+    pump_until(lambda: not live.busy)
+    assert not original.smart.blocked() and not original.speaker._blocker()
+    assert original.speaker.enabled == saved_enabled
+    assert original.config_mgr.config == saved_config
+    assert original.monitor_timer.isActive() == timer_active

@@ -33,6 +33,25 @@ def test_failed_request_releases_last_slot_and_usage_is_not_lost(tmp_path):
     assert p.ledger(now)['success'] == 1 and not p.budget(now + 8)[0]
 
 
+def test_care_shares_observation_reservation_success_limit_and_completion_cooldown(tmp_path):
+    p = policy(tmp_path)
+    p.cfg['event_settings']['daily_limit'] = 1
+    now = timestamp()
+    identity = p.reserve({}, now, kind='care', check_budget=True)
+    assert not p.request_gate(now, 'manual')[0]
+    assert not p.budget(now, 'passive')[0]
+    p.complete({'text': '好耶', 'usage_known': True, 'total_tokens': 9}, False,
+               now + 1, reservation=identity)
+    assert p.budget(now + 1, 'care')[0]
+    assert not p.request_gate(now + 1, 'care')[0]
+    identity = p.reserve({}, now + 7, kind='care', check_budget=True)
+    p.complete({'text': '好耶', 'usage_known': True, 'total_tokens': 4}, True,
+               now + 8, reservation=identity)
+    assert p.ledger(now)['by_kind']['care'] == 1
+    assert not p.budget(now + 20, 'manual')[0]
+    assert p.state['tokens'] == 13
+
+
 def test_cross_day_noncritique_and_duplicate_completion(tmp_path):
     p = policy(tmp_path)
     now = timestamp(23)

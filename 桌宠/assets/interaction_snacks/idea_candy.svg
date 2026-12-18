@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wrap" x2="1" y2="1"><stop stop-color="#dff1ff"/><stop offset=".5" stop-color="#b8b6f3"/><stop offset="1" stop-color="#f3c3eb"/></linearGradient>
+    <radialGradient id="sugar" cx=".35" cy=".3" r=".85"><stop stop-color="#fffde2"/><stop offset=".4" stop-color="#ffe9a3"/><stop offset=".8" stop-color="#f2bc77"/><stop offset="1" stop-color="#d68ba3"/></radialGradient>
+    <linearGradient id="bulb" x2="0" y2="1"><stop stop-color="#fffef4"/><stop offset="1" stop-color="#ffe6b4"/></linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M76 102L35 83Q24 82 29 95L38 123L27 151Q23 164 36 161L76 146Z" fill="url(#wrap)" stroke="#9593cb" stroke-width="3"/>
+    <path d="M180 102L221 83Q232 82 227 95L218 123L229 151Q233 164 220 161L180 146Z" fill="url(#wrap)" stroke="#9593cb" stroke-width="3"/>
+    <path d="M40 99L67 117L41 145M216 99L189 117L215 145" fill="none" stroke="#f5eaff" stroke-width="4"/>
+    <rect x="67" y="77" width="122" height="99" rx="38" fill="url(#sugar)" stroke="#be8da8" stroke-width="3.5"/>
+    <path d="M83 113Q89 89 113 90H137" fill="none" stroke="#fffdf2" stroke-width="7" opacity=".85"/>
+    <path d="M171 144Q162 165 141 165" fill="none" stroke="#efb4ae" stroke-width="4"/>
+    <path d="M108 117C108 89 148 89 148 117C148 130 137 132 137 142H119C119 132 108 130 108 117Z" fill="url(#bulb)" stroke="#c69768" stroke-width="2.5"/>
+    <path d="M120 146H136M122 152H134M125 157H131M124 140L121 119L128 124L135 119L132 140" fill="none" stroke="#b79083" stroke-width="2.5"/>
+    <g fill="none" stroke="#fff8ce" stroke-width="4"><path d="M128 57V47M99 65L93 57M157 65L163 57M182 97L192 92M74 69L67 63"/></g>
+    <g fill="#fff0b5" stroke="#fff9df" stroke-width="2"><path d="M53 177L57 189L69 193L57 197L53 209L49 197L37 193L49 189Z"/><path d="M195 39L198 49L208 52L198 55L195 65L192 55L182 52L192 49Z"/></g>
+    <path d="M178 184L181 193L190 196L181 199L178 208L175 199L166 196L175 193Z" fill="#c7dfff"/>
+    <circle cx="86" cy="192" r="3" fill="#f6d6ee"/><circle cx="211" cy="181" r="4" fill="#e6d2fb"/>
+  </g>
+</svg>

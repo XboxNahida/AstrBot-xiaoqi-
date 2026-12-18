@@ -461,6 +461,7 @@ def main():
 
     # Fix fractional DPI scaling rasterization issues on layered transparent windows
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.Round)
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
 
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)

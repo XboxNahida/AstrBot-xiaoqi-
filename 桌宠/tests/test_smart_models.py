@@ -54,6 +54,31 @@ def test_payload_preserves_full_persona_and_image_and_bounds_context(monkeypatch
                                        "user_chars": 0, "has_image": True, "image_base64_chars": 4}}
 
 
+def test_care_is_text_only_preserves_persona_and_measures_actual_usage(monkeypatch):
+    client, calls, response, memories = setup_client(monkeypatch, separate_model=True, profile_id='two')
+    response['usage'] = {'total_tokens': 17}
+    client.validate_configuration('care')
+    result = client.generate({'event_reason': '刚吃完星海气泡水'}, None, 'care')
+    body = calls[0][1]['json']
+    assert body['model'] == 'gpt-4o', '养成事件跟随主模型'
+    assert body['messages'][0]['content'] == '完整人设' * 500
+    assert '刚吃完星海气泡水' in str(body['messages'][1]['content'])
+    assert 'image_url' not in str(body['messages']) and not memories
+    assert result['total_tokens'] == 17 and not result['request_info']['has_image']
+
+
+def test_cloud_care_reuses_text_channel_and_marks_usage_unknown(monkeypatch):
+    client, calls, _response, _memories = setup_client(monkeypatch)
+    transported = []
+    client.bridge_config = {'route': 'cloud', 'cloud': {'url': 'wss://example.com', 'token': 'fake'}}
+    client.original_controller.bridge = SimpleNamespace(_transport=lambda *args: transported.append(args) or '庆祝一下')
+    client.validate_configuration('care')
+    result = client.generate({'event_reason': '升级'}, None, 'care')
+    assert result['text'] == '庆祝一下' and result['usage_known'] is False
+    assert '升级' in transported[0][0] and '完整人设' in transported[0][2]
+    assert not calls
+
+
 def test_cost_identity_and_cached_input_are_actual_metadata(monkeypatch):
     client, _calls, response, _memory = setup_client(monkeypatch)
     client.bridge_config["profiles"][0].update(base_url="https://api.deepseek.com/v1", model="deepseek-chat")

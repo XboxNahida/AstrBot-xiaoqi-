@@ -118,6 +118,10 @@ class PetInteraction(QObject):
         self.pet.feature_motion_input = False
         if velocity is not None:
             self._launch(velocity, epoch)
+        # 复用真实物理输入结束边界，本地互动不再额外套零延时定时器。
+        signal = getattr(self.pet, 'interaction_released', None)
+        if signal is not None:
+            signal.emit()
 
     def eventFilter(self, watched, event):
         if watched is not self.pet or self.closed:

@@ -78,6 +78,11 @@ class SmartModelClient:
         """纯本地预检：未发送请求的配置错误不占用自主预算。"""
         bridge, smart = self.bridge_config, self.smart_cfg
         separate = smart.get('separate_model', False) and kind in ('user', 'summary')
+        if kind == 'care' and bridge.get('route') == 'cloud':
+            cloud = bridge.get('cloud', {})
+            if not cloud.get('token') or not cloud.get('url'):
+                raise ValueError('请先配置云端连接')
+            return
         if not separate and bridge.get("route", "original") == "original":
             cfg, engine = self.original_controller.config_mgr, self.original_controller.engine
             provider = cfg.get("api_provider", "") or getattr(engine, "provider", "gemini")
@@ -150,12 +155,21 @@ class SmartModelClient:
         return context
 
     def generate(self, info: dict, image_b64: str | None, kind="passive", *, user_text="") -> dict:
-        if kind != "summary" and (not isinstance(image_b64, str) or not image_b64.strip()):
+        if kind not in ('summary', 'care') and (not isinstance(image_b64, str) or not image_b64.strip()):
             raise ValueError("桌面观察必须包含当前截图，本次未调用模型")
         cfg = self.original_controller.config_mgr
         system = get_system_prompt(cfg.get("pet_name", "哈Gemi"), cfg.get("catchphrases", None),
                                    cfg.get("custom_system_prompt", ""), persona_style=cfg.get("persona_style", "元气毒舌 (默认)"))
         bridge = self.bridge_config
+        care_prompt = ('本地桌宠事件：' + str(info.get('event_reason', ''))[:160]
+                       + '。只用一句15～45字的中文按人设回应。不用情绪标签，'
+                       '不编造屏幕内容，不调用工具，不要求用户回复。')
+        if kind == 'care' and bridge.get('route') == 'cloud':
+            text = self.original_controller.bridge._transport(care_prompt, bridge, system)
+            return {'text': text, 'usage_known': False,
+                    'request_info': {'kind': kind, 'system_chars': len(system),
+                                     'prompt_chars': len(care_prompt), 'context_chars': 0,
+                                     'user_chars': 0, 'has_image': False, 'image_base64_chars': 0}}
         # 锐评/自主观察/破冰统一跟随主模型，不再被旧独立视觉配置分流。
         separate = self.smart_cfg.get("separate_model", False) and kind in ('user', 'summary')
         route = bridge.get("route", "original")
@@ -182,8 +196,11 @@ class SmartModelClient:
             prompt = '刚确认主人挂机，结合当前截图简短回应一次，保留原人设及情绪标签。'
         if kind == 'passive' and self.smart_cfg.get('strategy') == 'events':
             prompt += '若确实无新内容，仅返回[NO_COMMENT]。'
-        context = "" if kind == "summary" else self._context(info)
-        if kind == "summary":
+        context = "" if kind in ('summary', 'care') else self._context(info)
+        if kind == 'care':
+            prompt = care_prompt
+            image_b64 = None
+        elif kind == "summary":
             prompt = user_text
         elif kind == "user":
             prompt = "结合当前截图回应主人的原话，保留原人设及情绪标签。\n" + context + "\n主人原话：\n" + user_text

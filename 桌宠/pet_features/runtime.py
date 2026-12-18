@@ -213,6 +213,9 @@ class FeatureRuntime(LocalFeatures, QObject):
                 self.panel.feedback.setText(error)
             return
         self.snapshot.update(data.get("status", {}))
+        coordinator = getattr(getattr(self.controller, 'theme_link', None), 'interactions', None)
+        if coordinator is not None and 'media' in data.get('status', {}):
+            coordinator.on_media_snapshot(self.snapshot)
         if "media" in data.get("status", {}):
             self.media_observed_at = time.monotonic()
         if action == "poll" and data.get("status"):
@@ -237,6 +240,9 @@ class FeatureRuntime(LocalFeatures, QObject):
         chosen_action = False
         for event in sorted(data.get("events", []), key=lambda e: e.get("priority", 0), reverse=True):
             event = dict(event)
+            if (coordinator is not None and coordinator.store.data['music_enabled']
+                    and event.get('source') == 'media' and not event.get('manual')):
+                continue  # 同一快照交给协调器，避免歌词和动作被原自动路径重复播放。
             source = {"application": "apps", "reminder": "reminders"}.get(event.get("source"), event.get("source"))
             event["source"] = source
             if chosen_action:
@@ -250,6 +256,8 @@ class FeatureRuntime(LocalFeatures, QObject):
                 self._show_query_bubble(data.get('text', '操作完成。'))
             else:
                 self.panel.show_result(data.get("text", "操作完成。"))
+        if coordinator is not None:
+            coordinator.on_feature_result(action, data)
 
     def _show_query_bubble(self, text):
         self.panel.feedback.setText(text)

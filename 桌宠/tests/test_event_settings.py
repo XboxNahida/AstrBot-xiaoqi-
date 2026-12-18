@@ -25,11 +25,15 @@ def test_event_settings_collapsed_roundtrip_and_custom(tmp_path):
     assert all(body.isHidden() for body in editor.advanced_bodies)
     editor.controls['daily_limit'].setValue(173)
     editor.interactions['fling']['probability'].setValue(91)
+    editor.care_probabilities['egg'].setValue(23)
+    editor.care_probabilities['pomo'].setValue(0)
     assert editor.value()['preset'] == 'custom'
     assert panel.save_settings()
     loaded = panel.store.load()
     assert loaded['event_settings']['daily_limit'] == 173
     assert loaded['event_settings']['interactions']['fling']['probability'] == 91
+    assert loaded['event_settings']['care_probabilities']['egg'] == 23
+    assert loaded['event_settings']['care_probabilities']['pomo'] == 0
     panel.deleteLater()
 
 

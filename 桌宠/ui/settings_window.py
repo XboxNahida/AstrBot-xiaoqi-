@@ -85,8 +85,8 @@ class SettingsWindow(QMainWindow):
             self.setWindowTitle(f"哈Gemi 动态版 · 控制台与设置中心 {VERSION}")
         else:
             self.setWindowTitle(f"哈Gemi · 控制台与设置中心 {VERSION}")
-        self.setMinimumSize(820, 640)
-        self.resize(860, 680)
+        self.setMinimumSize(520, 440)
+        self.resize(620, 560)
 
         icon_path = os.path.join(ASSETS_DIR, "app_icon.ico")
         if os.path.exists(icon_path):
@@ -268,34 +268,34 @@ class SettingsWindow(QMainWindow):
         self._build_logs_tab()
 
         # Bottom Bar
-        bottom_bar = QHBoxLayout()
+        bottom_bar = QGridLayout()
         bottom_bar.setContentsMargins(4, 4, 4, 0)
 
         self.btn_manual_test = QPushButton("立即让哈Gemi锐评测试", self)
         self.btn_manual_test.setObjectName("SecondaryBtn")
         self.btn_manual_test.clicked.connect(self.request_manual_critique.emit)
-        bottom_bar.addWidget(self.btn_manual_test)
+        bottom_bar.addWidget(self.btn_manual_test, 0, 0, 1, 2)
 
         lbl_ver = QLabel(f"Dashboard · {VERSION}", self)
         lbl_ver.setStyleSheet("color: #7d7594; font-size: 11px; font-weight: bold; padding-left: 8px;")
-        bottom_bar.addWidget(lbl_ver)
+        bottom_bar.addWidget(lbl_ver, 1, 0, 1, 2)
 
         self.btn_check_update = QPushButton("🔄 检查更新与公告", self)
         self.btn_check_update.setObjectName("SecondaryBtn")
         self.btn_check_update.setToolTip("查看最新版本更新公告，或一键检查是否有新版本发布")
         self.btn_check_update.clicked.connect(self.open_update_dialog)
-        bottom_bar.addWidget(self.btn_check_update)
-
-        bottom_bar.addStretch()
+        bottom_bar.addWidget(self.btn_check_update, 0, 2, 1, 2)
+        bottom_bar.setColumnStretch(0, 1)
+        bottom_bar.setColumnStretch(1, 1)
 
         self.btn_save = QPushButton("保存并立即生效", self)
         self.btn_save.clicked.connect(self.save_and_apply)
-        bottom_bar.addWidget(self.btn_save)
+        bottom_bar.addWidget(self.btn_save, 1, 2)
 
         self.btn_hide = QPushButton("最小化到托盘", self)
         self.btn_hide.setObjectName("SecondaryBtn")
         self.btn_hide.clicked.connect(self.hide)
-        bottom_bar.addWidget(self.btn_hide)
+        bottom_bar.addWidget(self.btn_hide, 1, 3)
 
         main_layout.addLayout(bottom_bar)
 
@@ -321,25 +321,25 @@ class SettingsWindow(QMainWindow):
         box_api_l.setSpacing(10)
 
         # Provider Selector
-        box_api_l.addWidget(QLabel("接口类型 (Provider):"), 0, 0)
+        box_api_l.addWidget(QLabel("接口类型 (Provider):"), 0, 0, 1, 4)
         self.combo_provider = QComboBox()
         self.combo_provider.addItem("Google Gemini 官方原生接口 (AI Studio)", "gemini")
         self.combo_provider.addItem("Google Cloud Vertex AI (GCP 算力/赠金)", "vertex")
         self.combo_provider.addItem("Google Antigravity 订阅通道 (免Key/烧会员额度)", "antigravity")
         self.combo_provider.addItem("OpenRouter / OpenAI 兼容接口 (第三方/中转/自定义)", "openai_compatible")
         self.combo_provider.currentIndexChanged.connect(self._on_provider_changed)
-        box_api_l.addWidget(self.combo_provider, 0, 1, 1, 3)
+        box_api_l.addWidget(self.combo_provider, 1, 0, 1, 4)
 
         # API Base URL (OpenAI compatible)
         self.lbl_api_url = QLabel("API 接口地址 (URL):")
-        box_api_l.addWidget(self.lbl_api_url, 1, 0)
+        box_api_l.addWidget(self.lbl_api_url, 2, 0, 1, 4)
         self.input_api_url = QLineEdit()
         self.input_api_url.setPlaceholderText("https://openrouter.ai/api/v1 或中转站地址")
-        box_api_l.addWidget(self.input_api_url, 1, 1, 1, 3)
+        box_api_l.addWidget(self.input_api_url, 3, 0, 1, 4)
 
         # Vertex AI Location / Region
         self.lbl_vertex_loc = QLabel("Vertex 区域 (Location):")
-        box_api_l.addWidget(self.lbl_vertex_loc, 2, 0)
+        box_api_l.addWidget(self.lbl_vertex_loc, 4, 0, 1, 4)
         self.combo_vertex_loc = QComboBox()
         self.combo_vertex_loc.setEditable(True)
         self.combo_vertex_loc.addItems([
@@ -352,67 +352,67 @@ class SettingsWindow(QMainWindow):
             "europe-west2",
             "europe-west4"
         ])
-        box_api_l.addWidget(self.combo_vertex_loc, 2, 1, 1, 3)
+        box_api_l.addWidget(self.combo_vertex_loc, 5, 0, 1, 4)
 
         # Vertex AI Project ID
         self.lbl_vertex_project = QLabel("GCP 项目 ID (Project ID):")
-        box_api_l.addWidget(self.lbl_vertex_project, 3, 0)
+        box_api_l.addWidget(self.lbl_vertex_project, 6, 0, 1, 4)
         self.input_vertex_project = QLineEdit()
         self.input_vertex_project.setPlaceholderText("例如: my-project-id (留空可从密钥文件或 gcloud 自动提取)")
-        box_api_l.addWidget(self.input_vertex_project, 3, 1, 1, 3)
+        box_api_l.addWidget(self.input_vertex_project, 7, 0, 1, 4)
 
         # Vertex AI Service Account JSON credentials file
         self.lbl_vertex_creds = QLabel("服务账号密钥 (JSON 路径):")
-        box_api_l.addWidget(self.lbl_vertex_creds, 4, 0)
+        box_api_l.addWidget(self.lbl_vertex_creds, 8, 0, 1, 4)
         self.input_vertex_creds = QLineEdit()
         self.input_vertex_creds.setPlaceholderText("选择 service-account.json 文件路径 (若已登录 gcloud 可留空)")
-        box_api_l.addWidget(self.input_vertex_creds, 4, 1, 1, 2)
+        box_api_l.addWidget(self.input_vertex_creds, 9, 0, 1, 3)
         self.btn_browse_creds = QPushButton("浏览...")
         self.btn_browse_creds.setObjectName("SecondaryBtn")
         self.btn_browse_creds.setFixedWidth(90)
         self.btn_browse_creds.clicked.connect(self._browse_vertex_creds)
-        box_api_l.addWidget(self.btn_browse_creds, 4, 3)
+        box_api_l.addWidget(self.btn_browse_creds, 9, 3)
 
         # Antigravity CLI Path (Custom)
         self.lbl_agy_path = QLabel("Antigravity CLI 路径:")
-        box_api_l.addWidget(self.lbl_agy_path, 4, 0)
+        box_api_l.addWidget(self.lbl_agy_path, 8, 0, 1, 4)
         self.input_agy_path = QLineEdit()
         self.input_agy_path.setPlaceholderText("留空自动探测；或手动指定 agy.exe / agy 路径")
-        box_api_l.addWidget(self.input_agy_path, 4, 1, 1, 2)
+        box_api_l.addWidget(self.input_agy_path, 9, 0, 1, 3)
         self.btn_browse_agy = QPushButton("浏览...")
         self.btn_browse_agy.setObjectName("SecondaryBtn")
         self.btn_browse_agy.setFixedWidth(90)
         self.btn_browse_agy.clicked.connect(self._browse_agy_cli)
-        box_api_l.addWidget(self.btn_browse_agy, 4, 3)
+        box_api_l.addWidget(self.btn_browse_agy, 9, 3)
 
         # API Key
         self.lbl_key = QLabel("API 密钥 (API Key):")
-        box_api_l.addWidget(self.lbl_key, 5, 0)
+        box_api_l.addWidget(self.lbl_key, 10, 0, 1, 4)
         self.input_key = QLineEdit()
         self.input_key.setEchoMode(QLineEdit.EchoMode.Password)
         self.input_key.setPlaceholderText("填入 API 密钥")
-        box_api_l.addWidget(self.input_key, 5, 1)
+        box_api_l.addWidget(self.input_key, 11, 0, 1, 2)
 
         self.btn_show_key = QPushButton("显示")
         self.btn_show_key.setObjectName("SecondaryBtn")
         self.btn_show_key.setFixedWidth(75)
         self.btn_show_key.clicked.connect(self._toggle_key_visibility)
-        box_api_l.addWidget(self.btn_show_key, 5, 2)
+        box_api_l.addWidget(self.btn_show_key, 11, 2)
 
         self.btn_test_key = QPushButton("测试连接")
         self.btn_test_key.setObjectName("SecondaryBtn")
         self.btn_test_key.setFixedWidth(90)
         self.btn_test_key.clicked.connect(self._test_api_connection)
-        box_api_l.addWidget(self.btn_test_key, 5, 3)
+        box_api_l.addWidget(self.btn_test_key, 11, 3)
 
         # Model Selector (Editable)
-        box_api_l.addWidget(QLabel("视觉推理模型 (Model):"), 6, 0)
+        box_api_l.addWidget(QLabel("视觉推理模型 (Model):"), 12, 0, 1, 4)
         self.combo_model = QComboBox()
         self.combo_model.setEditable(True)
-        box_api_l.addWidget(self.combo_model, 6, 1, 1, 3)
+        box_api_l.addWidget(self.combo_model, 13, 0, 1, 4)
 
         # API Timeout Setting
-        box_api_l.addWidget(QLabel("流式无数据超时:"), 7, 0)
+        box_api_l.addWidget(QLabel("流式无数据超时:"), 14, 0, 1, 4)
         timeout_h = QHBoxLayout()
         timeout_h.setSpacing(8)
 
@@ -439,14 +439,14 @@ class SettingsWindow(QMainWindow):
         lbl_timeout_desc.setWordWrap(True)
         timeout_h.addStretch()
 
-        box_api_l.addLayout(timeout_h, 7, 1, 1, 3)
-        box_api_l.addWidget(lbl_timeout_desc, 8, 0, 1, 4)
+        box_api_l.addLayout(timeout_h, 15, 0, 1, 4)
+        box_api_l.addWidget(lbl_timeout_desc, 16, 0, 1, 4)
 
         # Vertex Tips Hint
         self.lbl_vertex_hint = QLabel("💡 提示：使用 Google Cloud Vertex AI 时，推荐模型填入 gemini-4-argon（前沿推理大模型）或 gemini-3.8-flash；区域推荐 global（全球调度，抗429更稳定）；服务账号需在 GCP 控制台赋予 Vertex AI User (roles/aiplatform.user) 权限。")
         self.lbl_vertex_hint.setWordWrap(True)
         self.lbl_vertex_hint.setStyleSheet("color: #ff99bb; font-size: 11px;")
-        box_api_l.addWidget(self.lbl_vertex_hint, 9, 0, 1, 4)
+        box_api_l.addWidget(self.lbl_vertex_hint, 17, 0, 1, 4)
 
         layout.addWidget(box_api)
 
@@ -515,13 +515,13 @@ class SettingsWindow(QMainWindow):
         box_sense_l.addLayout(cooldown_box, 1, 1)
 
         # Scene preference checkboxes
-        scene_h = QHBoxLayout()
+        scene_h = QGridLayout()
         self.chk_game = QCheckBox("打游戏战况锐评")
         self.chk_video = QCheckBox("看视频/直播弹幕互动")
         self.chk_work = QCheckBox("码字/写代码摸鱼抓包")
-        scene_h.addWidget(self.chk_game)
-        scene_h.addWidget(self.chk_video)
-        scene_h.addWidget(self.chk_work)
+        scene_h.addWidget(self.chk_game, 0, 0)
+        scene_h.addWidget(self.chk_video, 0, 1)
+        scene_h.addWidget(self.chk_work, 1, 0, 1, 2)
         box_sense_l.addLayout(scene_h, 2, 0, 1, 2)
 
         # Autostart checkbox
@@ -533,11 +533,13 @@ class SettingsWindow(QMainWindow):
         box_sense_l.addWidget(self.chk_start_minimized, 4, 0, 1, 2)
 
         # Persistent Memory checkbox
-        self.chk_memory = QCheckBox("开启长期记忆 (跨会话/开机后依然记住前情，保存在本地 memory.json)")
+        self.chk_memory = QCheckBox("开启长期记忆（跨会话/开机保留）")
+        self.chk_memory.setToolTip("跨会话/开机后依然记住前情，保存在本地 memory.json。")
         box_sense_l.addWidget(self.chk_memory, 5, 0, 1, 2)
 
         # Auto check update checkbox
-        self.chk_auto_update = QCheckBox("启动时自动检查新版本与最新公告 (GitHub Releases)")
+        self.chk_auto_update = QCheckBox("启动时自动检查新版本与最新公告")
+        self.chk_auto_update.setToolTip("通过 GitHub Releases 检查更新与公告。")
         box_sense_l.addWidget(self.chk_auto_update, 6, 0, 1, 2)
 
         layout.addWidget(box_sense)
@@ -1164,6 +1166,8 @@ class SettingsWindow(QMainWindow):
 
         self.lbl_api_url.setVisible(is_openai)
         self.input_api_url.setVisible(is_openai)
+        for control in (self.lbl_agy_path, self.input_agy_path, self.btn_browse_agy):
+            control.setVisible(is_agy)
 
         self.lbl_vertex_loc.setVisible(is_vertex)
         self.combo_vertex_loc.setVisible(is_vertex)

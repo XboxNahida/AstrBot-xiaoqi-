@@ -4,11 +4,12 @@ import time
 import math
 import random
 from PyQt6.QtWidgets import QWidget, QMenu, QApplication
-from PyQt6.QtCore import Qt, QTimer, QRect, QPoint, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, QRect, QRectF, QPoint, pyqtSignal
 from PyQt6.QtGui import QPainter, QPixmap, QColor, QFont, QCursor, QTransform, QAction
 
 from app_paths import ASSETS_DIR
 from config_manager import ConfigManager
+from hakimi_accessories import ACCESSORY_NAMES, draw_accessory_behind, draw_accessory_front
 from pet_actions import ActionSheetCache, LEGACY_ACTIONS, load_action_catalog
 from ui.dynamic_bubble_widget import DynamicSpeechBubble
 from ui.interaction_dialog import InteractionDialog
@@ -43,6 +44,7 @@ class FloatingParticle:
 class DynamicDesktopPetWidget(QWidget):
     open_settings = pyqtSignal()
     request_critique = pyqtSignal()
+    interaction_released = pyqtSignal()
     user_replied = pyqtSignal(str)
     toggle_tts = pyqtSignal()
     toggle_auto = pyqtSignal()
@@ -59,11 +61,19 @@ class DynamicDesktopPetWidget(QWidget):
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
-        target_h = int(self.config_mgr.get("target_height", 250))
-        self.scale_factor = max(0.35, min(0.85, target_h / 380.0))
+        target_h = int(self.config_mgr.get("target_height", 240))
+        self.scale_factor = max(0.30, min(1.15, target_h / 360.0))
         self.dynamic_fps = int(self.config_mgr.get("dynamic_fps", 15))
         self.playback_speed_multiplier = self.dynamic_fps / 12.0
         self.last_critique_text = ""
+        self.equipped_accessory = "none"
+        self.wand_mode = False
+        self._last_wand_spark = 0.0
+        self._buff_kind = ""
+        self._buff_until = 0.0
+        self._float_offset_y = 0.0
+        self._tail_poke_count = 0
+        self._tail_poke_at = 0.0
 
         # Action cache
         self.actions = {}
@@ -177,6 +187,9 @@ class DynamicDesktopPetWidget(QWidget):
         self._restore_visible_position()
 
     def set_action(self, key: str, *, restart=False):
+        local = getattr(self, 'hakimi_local', None)
+        if local is not None and (local.fx.active or local.playing_effects()):
+            local.cancel('action-changed')
         if getattr(self, '_desktop_running', False):
             return False
         if self._thinking_active and key != 'thinking' and not self._starting_desktop_move:
@@ -235,6 +248,9 @@ class DynamicDesktopPetWidget(QWidget):
         self.set_action('thinking' if self._thinking_active else 'idle', restart=True)
 
     def _maybe_play_random(self):
+        local = getattr(self, 'hakimi_local', None)
+        if local is not None and local.fx.active:
+            return
         if (not self.random_actions_enabled or not self.isVisible() or self.is_dragging
                 or getattr(self, "feature_motion_active", False) or getattr(self, "feature_sleeping", False)
                 or self._thinking_active or self._menu_open
@@ -254,6 +270,9 @@ class DynamicDesktopPetWidget(QWidget):
 
     def set_request_thinking(self, active: bool):
         """请求持有思考状态；启动问候等普通回复不能提前解除。"""
+        local = getattr(self, 'hakimi_local', None)
+        if active and local is not None:
+            local.cancel('model-request')
         self._request_thinking_active = bool(active)
         self.set_thinking(active)
 
@@ -271,7 +290,8 @@ class DynamicDesktopPetWidget(QWidget):
         if em == "shocked":
             self.set_action("shocked")
         elif em == "curious":
-            self.set_action("thinking")
+            # 好奇是回复表情，只播一次；真正请求仍由_thinking_active强制循环。
+            self.play_action("thinking", loop=False)
         elif em in ["confident", "relieved"]:
             self.trigger_happy_reaction()
         else:
@@ -293,8 +313,42 @@ class DynamicDesktopPetWidget(QWidget):
         self.show_critique(f"已切换动作：【{title}】喵~")
 
     def update_size(self, new_height: int):
-        self.scale_factor = max(0.35, min(0.85, new_height / 380.0))
+        act = self.actions.get(self.current_action_key)
+        base_h = float(act["frame_h"]) if act and act.get("frame_h") else 360.0
+        self.scale_factor = max(0.30, min(1.15, float(new_height) / base_h))
         self._apply_size()
+        self.update()
+
+    def set_accessory(self, acc_id: str):
+        if isinstance(acc_id, dict):
+            from hakimi_economy import SLOTS
+            acc = {slot: key if SLOTS.get(key) == slot else 'none'
+                   for slot, key in acc_id.items() if slot in ('head', 'face', 'back')}
+        else:
+            acc = acc_id if acc_id in ACCESSORY_NAMES else "none"
+        if self.equipped_accessory != acc:
+            self.equipped_accessory = acc
+            self.update()
+
+    def set_wand_mode(self, enabled: bool):
+        self.wand_mode = bool(enabled)
+
+    def apply_buff(self, kind: str, duration_sec: float):
+        self._buff_kind = kind
+        self._buff_until = time.monotonic() + max(0.0, float(duration_sec))
+        self.update()
+
+    def spawn_particles(self, count: int = 8, chars=None, colors=None):
+        cx = self.width() / 2.0
+        cy = self.height() / 3.0
+        limit = min(count, max(0, 22 - len(self.particles)))
+        for _ in range(limit):
+            p = FloatingParticle(cx, cy)
+            if chars:
+                p.char = random.choice(chars)
+            if colors:
+                p.color = QColor(random.choice(colors))
+            self.particles.append(p)
         self.update()
 
     def set_dynamic_fps(self, fps: int):
@@ -316,39 +370,28 @@ class DynamicDesktopPetWidget(QWidget):
         self.set_action("happy")
 
     def _calc_bubble_pos(self, bw: int, bh: int) -> tuple[int, int]:
-        """Calculates exact bubble position so comic tail tip points directly at the cat ear."""
-        # Catgirl's horizontal center in global coordinates
-        head_cx = self.x() + int(self.width() * 0.5)
-        # Catgirl's head top in global coordinates
-        head_top_y = self.y() + int(24 * self.scale_factor)
-
-        # In DynamicSpeechBubble, tail tip is at `bx + bw - 14`
-        # We want the tail tip to point at catgirl's left cat ear: `head_cx - 8`
-        bx = (head_cx - 8) - (bw - 14)
-        # Tail tip touches right above the ear
-        by = head_top_y - bh + 14
-
+        """附属浮窗统一避让，气泡始终以人物中心为首选锚点。"""
+        local = getattr(self, 'hakimi_local', None)
+        if local is not None:
+            point = local.controls.bubble_position(bw, bh)
+            return point.x(), point.y()
+        from ui.pet_artwork import PetArtwork
+        from ui.pet_layout import bubble_position
+        from PyQt6.QtCore import QSize
         screen = self.screen() or QApplication.primaryScreen()
-        if screen:
-            geom = screen.availableGeometry()
-            # If overflowing left screen edge, flip bubble to the right of pet
-            if bx < geom.x() + 10:
-                bx = head_cx + 15
-            # If overflowing top screen edge, place below pet
-            if by < geom.y() + 10:
-                by = self.y() + self.height() - 20
-            bx = max(geom.left(), min(bx, geom.right() - bw + 1))
-            by = max(geom.top(), min(by, geom.bottom() - bh + 1))
-        return bx, by
+        area = screen.availableGeometry() if screen else self.geometry().adjusted(-1000, -1000, 1000, 1000)
+        point = bubble_position(PetArtwork(self).body_rect().translated(self.pos()), area, QSize(bw, bh))
+        return point.x(), point.y()
 
-    def show_critique(self, text: str):
+    def show_critique(self, text: str, tone=''):
         self.last_critique_text = text
         self.raise_()
+        self.bubble.set_tone(tone)
         bw, bh = self.bubble.calculate_size(text)
         bx, by = self._calc_bubble_pos(bw, bh)
 
         self.bubble.move(bx, by)
-        self.bubble.show_text(text)
+        self.bubble.show_text(text, tone=tone)
         self.bubble.raise_()
 
     def reopen_last_bubble(self):
@@ -367,8 +410,18 @@ class DynamicDesktopPetWidget(QWidget):
         self.time_counter += dt
 
         act = self.actions.get(self.current_action_key)
+        mono_now = time.monotonic()
+        if self._buff_kind and mono_now >= self._buff_until:
+            self._buff_kind = ""
+            self._float_offset_y = 0.0
+        speed_boost = 1.45 if self._buff_kind == "zoomie" else 1.0
+        if self._buff_kind == "float":
+            self._float_offset_y = math.sin(self.time_counter * 3.2) * 10.0 - 8.0
+        else:
+            self._float_offset_y *= 0.85
+
         if act:
-            target_fps = act["base_fps"] * self.playback_speed_multiplier
+            target_fps = act["base_fps"] * self.playback_speed_multiplier * speed_boost
             frame_duration = 1.0 / max(1.0, target_fps)
             self.frame_accumulator += dt
             start, end = (40, 64) if getattr(self, '_desktop_running', False) else (0, act['count'])
@@ -462,7 +515,7 @@ class DynamicDesktopPetWidget(QWidget):
                 "pet_pos_x": self.x(),
                 "pet_pos_y": self.y()
             })
-            if is_click:
+            if is_click and not getattr(self, 'feature_hakimi_gestures', False):
                 now = time.monotonic()
                 if self._click_count == 0 or now - self._click_started_at > 2.0:
                     self._click_count = 0
@@ -471,16 +524,40 @@ class DynamicDesktopPetWidget(QWidget):
                 if self._click_count == 5:
                     self._click_count = 0
                     self.request_critique.emit()
+                elif (not self._thinking_active and not getattr(self, "feature_sleeping", False)
+                      and not getattr(self, 'feature_hakimi_gestures', False)):
+                    rel_y = event.position().y() / max(1.0, float(self.height()))
+                    if rel_y < 0.36:
+                        self.spawn_particles(4, chars=["♥", "✨"], colors=["#f9a8d4", "#fde68a"])
+                        key = random.choice(["happy", "gemini:点击回应-元气挥手"])
+                        self.play_action(key if key in self.actions else "happy", loop=False)
+                    elif rel_y < 0.68:
+                        self.spawn_particles(4, chars=["🌸", "✨"], colors=["#f5a6d8", "#93c5fd"])
+                        key = "gemini:点击回应-害羞惊讶"
+                        self.play_action(key if key in self.actions else "happy", loop=False)
+                    else:
+                        if now - self._tail_poke_at > 4.0:
+                            self._tail_poke_count = 0
+                        self._tail_poke_at = now
+                        self._tail_poke_count += 1
+                        key = random.choice(["gemini:点击回应-傲娇生气", "gemini:用蓬松紫色猫尾拍打地面"])
+                        self.play_action(key if key in self.actions else "shocked", loop=False)
+                        if self._tail_poke_count >= 3:
+                            self._tail_poke_count = 0
+                            self.spawn_particles(8, chars=["⚡", "💢", "✨"], colors=["#fda4af", "#fde68a"])
+                            self.show_critique("呀！！连续偷袭猫尾三次，毛绒防卫警报启动🚨")
             else:
                 self._click_count = 0
             event.accept()
+            self.interaction_released.emit()
 
     def mouseDoubleClickEvent(self, event):
         if event.button() != Qt.MouseButton.LeftButton:
             return super().mouseDoubleClickEvent(event)
         # Qt第二下发送双击事件而非普通按下，仍须配对本次释放计一次点击。
         self.mousePressEvent(event)
-        self.trigger_happy_reaction(event.position().x(), event.position().y())
+        if not getattr(self, 'feature_hakimi_gestures', False):
+            self.trigger_happy_reaction(event.position().x(), event.position().y())
         event.accept()
 
     def wheelEvent(self, event):
@@ -575,10 +652,14 @@ class DynamicDesktopPetWidget(QWidget):
         cy = self.height() - 15.0
 
         transform = QTransform()
+        transform.translate(getattr(self, 'play_offset_x', 0.), getattr(self, 'play_offset_y', 0.))
+        if abs(self._float_offset_y) > 0.2:
+            transform.translate(0.0, self._float_offset_y)
         transform.translate(cx, cy)
-        transform.rotate(self.tilt_angle)
+        transform.rotate(self.tilt_angle + getattr(self, 'play_tilt', 0.))
         squash = max(0., min(.18, getattr(self, "feature_squash", 0.)))
-        transform.scale(self.scale_x_ease * (1 + squash), self.scale_y_ease * (1 - squash))
+        transform.scale(self.scale_x_ease * (1 + squash) * getattr(self, 'play_scale_x', 1.),
+                        self.scale_y_ease * (1 - squash) * getattr(self, 'play_scale_y', 1.))
         transform.translate(-cx, -cy)
         flipped = getattr(self, '_desktop_run_flipped', None)
         if flipped is None:
@@ -596,6 +677,9 @@ class DynamicDesktopPetWidget(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        local = getattr(self, 'hakimi_local', None)
+        if local is not None:
+            local.controls.play.paint_background(painter)
         painter.setTransform(self._body_transform())
 
         idx = self.current_frame
@@ -610,11 +694,13 @@ class DynamicDesktopPetWidget(QWidget):
         dst_w = int(act["frame_w"] * self.scale_factor)
         dst_h = int(act["frame_h"] * self.scale_factor)
         dst_rect = QRect(15, 15, dst_w, dst_h)
+        draw_accessory_behind(painter, QRectF(dst_rect), self.equipped_accessory, self.time_counter)
         custom_resource = getattr(self, "feature_resource_pixmap", None)
         if custom_resource is not None and not custom_resource.isNull():
             painter.drawPixmap(dst_rect, custom_resource, custom_resource.rect())
         else:
             painter.drawPixmap(dst_rect, self._current_pixmap, src_rect)
+        draw_accessory_front(painter, QRectF(dst_rect), self.equipped_accessory, self.time_counter)
 
         painter.resetTransform()
 

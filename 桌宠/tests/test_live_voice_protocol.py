@@ -1,6 +1,7 @@
 """Live配置与原生协议，不访问网络或音频设备。"""
 import base64
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -17,6 +18,20 @@ def test_endpoint_normalization_and_rejection():
                   'https://host/v1/chat/completions', 'file:///secret'):
         with pytest.raises(ValueError):
             websocket_url(value)
+
+
+@pytest.mark.parametrize('route', ['direct', 'original'])
+def test_live_connection_keeps_existing_main_model_client_key_inheritance(route):
+    from live_voice.config import LiveStore, connection
+    controller = SimpleNamespace(bridge=SimpleNamespace(config={
+        'route': route, 'active_profile': 'test', 'profiles': [{
+            'id': 'test', 'base_url': 'https://relay.example/gemini/v1', 'key': 'client-only'}]}),
+        config_mgr=SimpleNamespace(get=lambda key, default=None: {
+            'api_provider': 'openai_compatible', 'custom_api_url': 'https://relay.example/gemini/v1',
+            'api_key': 'client-only'}.get(key, default)))
+    endpoint, headers = connection(LiveStore.defaults(), controller)
+    assert endpoint.startswith('wss://relay.example/gemini/ws/')
+    assert headers == {'x-goog-api-key': 'client-only'} and 'client-only' not in endpoint
 
 
 def test_store_encrypts_key_and_preserves_broken_file(tmp_path):
@@ -46,6 +61,9 @@ def test_setup_and_audio_frames():
     frame = audio_frame(pcm)['realtimeInput']['audio']
     assert frame['mimeType'] == 'audio/pcm;rate=16000'
     assert base64.b64decode(frame['data']) == pcm
+    assert setup['contextWindowCompression'] == {'slidingWindow': {}}
+    cfg['context_compression'] = False
+    assert 'contextWindowCompression' not in setup_frame(cfg, '')['setup']
 
 
 def test_parse_interrupt_precedes_audio_and_uses_mime_rate():
@@ -57,10 +75,38 @@ def test_parse_interrupt_precedes_audio_and_uses_mime_rate():
         'turnComplete': True}}
     result = events(packet)
     assert result[0] == ('interrupted', None)
-    assert ('audio', (24000, b'\x00\x01')) in result
-    assert ('input', '你好') in result and ('output', '听到了') in result
+    assert not any(kind in ('audio', 'output') for kind, _ in result)
+    assert ('input', '你好') in result
     assert result[-1][0] == 'turn_complete'
     assert events({'setupComplete': {}}) == [('ready', None)]
+
+
+def test_model_audio_and_generation_end_and_transcription_end():
+    from live_voice.protocol import events
+    packet = {'serverContent': {'modelTurn': {'parts': [{'inlineData': {
+        'mimeType': 'audio/pcm;rate=24000', 'data': 'AAE='}}]},
+        'inputTranscription': {'text': '你好', 'finished': True},
+        'outputTranscription': {'text': '收到'}, 'generationComplete': True}}
+    result = events(packet)
+    assert ('audio', (24000, b'\x00\x01')) in result
+    assert ('input_complete', None) in result and ('generation_complete', None) in result
+    assert ('output', '收到') in result
+
+
+def test_old_live_settings_gain_optional_compression_and_validate_switch(tmp_path):
+    from live_voice.config import LiveStore
+    store = LiveStore(tmp_path / 'live.json')
+    cfg = store.defaults()
+    cfg.pop('context_compression', None)
+    store.path.write_text(json.dumps(cfg), encoding='utf-8')
+    loaded = store.load()
+    assert loaded['context_compression'] is True
+    loaded['context_compression'] = False
+    store.save(loaded)
+    assert store.load()['context_compression'] is False
+    loaded['context_compression'] = 'yes'
+    with pytest.raises(ValueError):
+        store.save(loaded)
 
 
 @pytest.mark.parametrize('mime,data', [('audio/mp3', 'AAAA'),

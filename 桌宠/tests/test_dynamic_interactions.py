@@ -133,6 +133,8 @@ def test_heart_feedback_debounces_bursts_and_caps_particles(pet, monkeypatch):
 
 def test_heart_debounce_does_not_swallow_five_click_request(pet, monkeypatch):
     monkeypatch.setattr("ui.dynamic_pet_widget.time.monotonic", lambda: 100.0)
+    # 分区单击另有粒子反馈；此项只隔离验证双击爱心消抖与五连击请求。
+    monkeypatch.setattr(pet, "spawn_particles", lambda *args, **kwargs: None)
     requests = []
     pet.request_critique.connect(lambda: requests.append(True))
     click(pet)

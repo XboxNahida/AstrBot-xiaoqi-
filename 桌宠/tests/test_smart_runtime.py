@@ -15,6 +15,13 @@ from tests.test_original_extension import original_config as original_config  # 
 _APP = QApplication.instance() or QApplication([])
 
 
+def assert_persona_with_care(system, expected_persona):
+    persona, marker, care = system.partition('\n【桌宠当前养成状态】')
+    assert persona == expected_persona, '人格原文必须完整保留'
+    assert marker and all(field in care for field in ('等级', '饱食', '活力', '心情', '配饰'))
+    assert '不将养成状态当作真实桌面观察或执行结果' in care
+
+
 @pytest.fixture(params=["classic", "dynamic"])
 def smart_runtime(original_config, tmp_path, monkeypatch, request):
     from original_runtime import create_runtime
@@ -103,7 +110,7 @@ def test_passive_request_reaches_local_visual_endpoint_with_full_persona(smart_r
     assert runtime.controller.smart.request(info, "passive")
     runtime.controller.smart.worker.join(timeout=3)
     _APP.processEvents()
-    assert received[0]["messages"][0]["content"] == "完整人设" * 500
+    assert_persona_with_care(received[0]["messages"][0]["content"], "完整人设" * 500)
     assert received[0]["messages"][1]["content"][1]["image_url"]["url"].endswith("YWJj")
     assert received[0]["max_tokens"] == 256
     assert "这是本地测试回复" in bubbles and "passive" in sources
@@ -214,7 +221,7 @@ def test_all_enabled_entries_share_compact_visual_request_rules(smart_runtime, m
     assert received, "请求必须到达已选模型"
     body = received[0]
     assert body["max_tokens"] == 256 and body["reasoning_effort"] == "low"
-    assert body["messages"][0]["content"] == "完整人设" * 200
+    assert_persona_with_care(body["messages"][0]["content"], "完整人设" * 200)
     prompt = body["messages"][1]["content"][0]["text"]
     assert "前情上下文连续记忆" not in prompt and len(prompt) < (180 if kind == "manual" else 600)
     assert smart.policy.state["requests_by_kind"].get(kind) == 1

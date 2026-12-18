@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#edfaff" stop-opacity=".95"/><stop offset=".45" stop-color="#9dcef8" stop-opacity=".65"/><stop offset="1" stop-color="#ccb7f5" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="soda" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9bf2eb"/><stop offset=".5" stop-color="#9ab9f8"/><stop offset="1" stop-color="#e4aef0"/></linearGradient>
+    <linearGradient id="cap" x2="1" y2="1"><stop stop-color="#f6e4ff"/><stop offset=".5" stop-color="#b5b9f3"/><stop offset="1" stop-color="#7d8dd4"/></linearGradient>
+    <radialGradient id="shine"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M105 54V78C105 95 78 104 78 127V215Q78 230 94 231H162Q178 230 178 215V127C178 104 151 95 151 78V54Z" fill="url(#glass)" stroke="#777ebc" stroke-width="3.5"/>
+    <path d="M88 140Q108 131 128 140T168 140V211Q168 221 158 221H98Q88 221 88 211Z" fill="url(#soda)"/>
+    <path d="M97 129Q97 110 115 101M96 151V199" fill="none" stroke="#fff" stroke-width="7" opacity=".65"/>
+    <rect x="99" y="43" width="58" height="24" rx="7" fill="url(#cap)" stroke="#7d81bc" stroke-width="3"/>
+    <path d="M108 49H146" fill="none" stroke="#fff1ff" stroke-width="4"/>
+    <ellipse cx="136" cy="159" rx="28" ry="34" fill="url(#shine)"/>
+    <path d="M128 151L135 166L152 168L140 180L143 197L128 189L113 197L116 180L104 168L121 166Z" fill="#fff1bb" stroke="#fff9e9" stroke-width="2"/>
+    <g fill="#efffff" stroke="#fff" stroke-width="1.5" opacity=".9"><circle cx="150" cy="147" r="5"/><circle cx="110" cy="208" r="3"/><circle cx="152" cy="207" r="4"/><circle cx="123" cy="120" r="3"/><circle cx="138" cy="95" r="4"/></g>
+    <g fill="#ffe9a6" stroke="#fff8de" stroke-width="2"><path d="M53 93L57 105L69 109L57 113L53 125L49 113L37 109L49 105Z"/><path d="M199 62L203 74L215 78L203 82L199 94L195 82L183 78L195 74Z"/></g>
+    <path d="M191 162L194 170L202 173L194 176L191 184L188 176L180 173L188 170Z" fill="#f4c7f1"/>
+    <circle cx="73" cy="64" r="4" fill="#c5e9ff"/><circle cx="199" cy="126" r="3" fill="#c5e9ff"/>
+  </g>
+</svg>

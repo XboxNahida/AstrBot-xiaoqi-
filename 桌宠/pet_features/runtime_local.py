@@ -2,8 +2,8 @@
 import time
 from pathlib import Path
 
-from PyQt6.QtCore import QEvent, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QIcon, QImageReader, QPixmap, QTransform
+from PyQt6.QtCore import QEvent, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QIcon, QImageReader, QPainter, QPixmap, QTransform
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -66,7 +66,8 @@ class LocalFeatures:
     def eventFilter(self, watched, event):
         pet = self.controller.pet
         if watched is pet:
-            if event.type() == QEvent.Type.MouseButtonRelease and not getattr(pet, "_drag_moved", False):
+            if (event.type() == QEvent.Type.MouseButtonRelease and not getattr(pet, "_drag_moved", False)
+                    and not getattr(pet, 'feature_hakimi_gestures', False)):
                 self._play_sound()
             if event.type() in (QEvent.Type.Resize, QEvent.Type.Paint) and hasattr(pet, "avatar_label"):
                 self._classic_overlay()
@@ -78,8 +79,24 @@ class LocalFeatures:
             self.resource_overlay = QLabel(pet)
             self.resource_overlay.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         pixmap = getattr(pet, "feature_resource_pixmap", None)
+        hakimi = getattr(getattr(getattr(self.controller, 'theme_link', None), 'controls', None), 'hakimi', None)
+        if hakimi is not None and hakimi.fx.active:
+            self.resource_overlay.hide()
+            pet.avatar_label.hide()
+            return
+        perch = getattr(getattr(self.controller, 'theme_link', None), 'perch_view', None)
+        if perch is not None and perch.active:
+            self.resource_overlay.hide()
+            pet.avatar_label.hide()
+            return
+        pose = tuple(getattr(pet, key, default) for key, default in (
+            ('play_scale_x', 1.), ('play_scale_y', 1.), ('play_offset_x', 0.),
+            ('play_offset_y', 0.), ('play_tilt', 0.)))
+        playing = pose != (1., 1., 0., 0., 0.)
+        accessory = getattr(pet, 'equipped_accessory', 'none')
+        accessorized = any(value != 'none' for value in accessory.values()) if isinstance(accessory, dict) else accessory != 'none'
         flip = bool(getattr(pet, 'feature_flipped', False)) ^ bool(getattr(pet, 'manual_mirrored', False))
-        if pixmap is None and flip:
+        if pixmap is None and (flip or playing or accessorized):
             pixmap = pet.avatar_label.pixmap()
         if pixmap is None or pixmap.isNull():
             self.resource_overlay.hide()
@@ -91,12 +108,34 @@ class LocalFeatures:
             self._avatar_hidden_for_overlay = True
             pet.avatar_label.hide()
         self.resource_overlay.setGeometry(pet.avatar_label.geometry())
-        key = (pixmap.cacheKey(), flip, pet.avatar_label.width(), pet.avatar_label.height())
+        stamp = tuple(sorted(accessory.items())) if isinstance(accessory, dict) else accessory
+        key = (pixmap.cacheKey(), flip, pet.avatar_label.width(), pet.avatar_label.height(), pose, stamp)
         if key == getattr(self, "_overlay_key", None):
             return
         self._overlay_key = key
         if flip:
             pixmap = pixmap.transformed(QTransform().scale(-1, 1))
+        if playing or accessorized:
+            image = QPixmap(pet.size())
+            image.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(image)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            cx, cy = pet.width() / 2, pet.height() - 5
+            painter.translate(cx + pose[2], cy + pose[3])
+            painter.rotate(pose[4])
+            painter.scale(pose[0], pose[1])
+            painter.translate(-cx, -cy)
+            target = QRectF(pet.avatar_label.geometry())
+            from hakimi_accessories import draw_accessory_behind, draw_accessory_front
+            draw_accessory_behind(painter, target, accessory, time.monotonic())
+            painter.drawPixmap(target, pixmap, QRectF(pixmap.rect()))
+            draw_accessory_front(painter, target, accessory, time.monotonic())
+            painter.end()
+            self.resource_overlay.setGeometry(pet.rect())
+            self.resource_overlay.setPixmap(image)
+            self.resource_overlay.show()
+            self.resource_overlay.raise_()
+            return
         self.resource_overlay.setGeometry(pet.avatar_label.geometry())
         self.resource_overlay.setPixmap(pixmap.scaled(pet.avatar_label.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
         self.resource_overlay.setAlignment(Qt.AlignmentFlag.AlignCenter)

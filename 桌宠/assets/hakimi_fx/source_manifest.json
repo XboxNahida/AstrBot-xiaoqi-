@@ -1,0 +1,202 @@
+{
+  "source": "C:\\Users\\31188\\Documents\\Codex\\2026-12-06\\https-github-com-antigravity-cn-community\\outputs\\antigravity-hakimi-theme-v10.70\\gemini-loop",
+  "copied_date": "2026-12-15",
+  "external_read_only": true,
+  "manifest_unmodified": true,
+  "excluded_clips": [
+    "idle"
+  ],
+  "files": [
+    {
+      "path": "sheets/manifest.json",
+      "bytes": 2586,
+      "sha256": "40ebcea584acaed7fac7ed1d517072268d9e84501beef7208805bf717d3f5596"
+    },
+    {
+      "path": "sheets/click_happy_0.webp",
+      "bytes": 1741448,
+      "sha256": "86efd9d5b91a20ccc7210fc5de71397d3dbdeb9230836f289a3d603eedbab085"
+    },
+    {
+      "path": "sheets/click_happy_1.webp",
+      "bytes": 1595940,
+      "sha256": "dfbdcacaa7a85c7522096ce47c92fd023457a2480008c153ccd4e4f34463a4cb"
+    },
+    {
+      "path": "sheets/click_shy_0.webp",
+      "bytes": 1535770,
+      "sha256": "1cac4bcaafaf3655ff6510fa40dd5112677807d6d0ef3372c97fc99f13f732a5"
+    },
+    {
+      "path": "sheets/click_shy_1.webp",
+      "bytes": 1546972,
+      "sha256": "1aa36daeeb5fc296d25d82083b7317acbcbf1e4a3752b70950cca9637b6c8911"
+    },
+    {
+      "path": "sheets/click_tickle_0.webp",
+      "bytes": 1722072,
+      "sha256": "2b4a470f7b32af26b41954308ec3cc83208f87fc9163315bb16398b94a8d5971"
+    },
+    {
+      "path": "sheets/click_tickle_1.webp",
+      "bytes": 1529384,
+      "sha256": "25b26ec1e31c4ce9b3a6f75161b339b899bd0ef3c1b20bd9596b00acaa146ad5"
+    },
+    {
+      "path": "sheets/click_tsundere_0.webp",
+      "bytes": 1323040,
+      "sha256": "a63b7abe907b08a93c3f46d0e4debd304e3a75c266554e7a05f87eb7d5cf1bf4"
+    },
+    {
+      "path": "sheets/click_tsundere_1.webp",
+      "bytes": 1394698,
+      "sha256": "4b3a4cbd362b381e2fcb0ba21b5651b6425783e2a70ddd7d851be58a81fef70c"
+    },
+    {
+      "path": "sheets/click_wave_0.webp",
+      "bytes": 1860842,
+      "sha256": "0624766470956375a9fee5905d3ec6ed9b237f842c9824f7ef56375c5fea3332"
+    },
+    {
+      "path": "sheets/click_wave_1.webp",
+      "bytes": 1653840,
+      "sha256": "e9269f7b9bb2e8898d9129b7872db98c6985cb544383461870ec2a3971eccfa6"
+    },
+    {
+      "path": "sheets/drag_0.webp",
+      "bytes": 1494120,
+      "sha256": "d8c59daebe838b7099d5f7aa59387f7c317b41400c63f0efda779f188a3a0468"
+    },
+    {
+      "path": "sheets/drag_1.webp",
+      "bytes": 1535214,
+      "sha256": "ecbbf5c4be647447251ed83138553841ad46ffdcedbf64cb8b50bd59d6391175"
+    },
+    {
+      "path": "sheets/eat_token_0.webp",
+      "bytes": 1495366,
+      "sha256": "8e77294bb60705a517991d4b3893bb6b28ec10462506d496f52934e44c59f886"
+    },
+    {
+      "path": "sheets/eat_token_1.webp",
+      "bytes": 1918292,
+      "sha256": "78842b91e37f8ede7b6f2f0c422c447ca6198edf75c780ee103d68a23988f120"
+    },
+    {
+      "path": "sheets/move_step_0.webp",
+      "bytes": 1413254,
+      "sha256": "07d1380761a7dd67deb1d68799ae35d4f7e1f55f6405f1be36b74598e2027e4f"
+    },
+    {
+      "path": "sheets/move_step_1.webp",
+      "bytes": 1430944,
+      "sha256": "e2e29e7e4aab1f4ed17588288e0dcfb449516b8e8a48996e3dcf74405f2cb807"
+    },
+    {
+      "path": "sheets/turn_0.webp",
+      "bytes": 1430130,
+      "sha256": "7e779e99f8dd475d01400951145fcfad8c41ce32a381097c5bf3885ee05475dc"
+    },
+    {
+      "path": "sheets/turn_1.webp",
+      "bytes": 1456424,
+      "sha256": "d18499b441b191aa74889da6a8360abb61a9991baadf61d7a8a68a705cb76aef"
+    },
+    {
+      "path": "sheets/work_think_0.webp",
+      "bytes": 1844530,
+      "sha256": "8052824e62bedb4d2346f2236f854ed1eb94973838d792e62c99ad97817c14f7"
+    },
+    {
+      "path": "sheets/work_think_1.webp",
+      "bytes": 1690540,
+      "sha256": "dd997785c480229739ba9f34d96bd3391be13e8074ae0529fc467dc2c10ef57d"
+    },
+    {
+      "path": "sheets/work_tool_0.webp",
+      "bytes": 2211042,
+      "sha256": "ad452cd890340e9b3cccd1e64727018d446bcb829051b24c7c36e6eaf0de898e"
+    },
+    {
+      "path": "sheets/work_tool_1.webp",
+      "bytes": 2454678,
+      "sha256": "d90ddf2e8f40a149bac507aa6caf00624ee1886897ee9ea4ebfad43f0f4ece11"
+    },
+    {
+      "path": "sheets/work_wait_0.webp",
+      "bytes": 1791300,
+      "sha256": "2d6272f40f72af18038409ab631370327ebd20630dc8d952f54a66a004f149b7"
+    },
+    {
+      "path": "sheets/work_wait_1.webp",
+      "bytes": 1914430,
+      "sha256": "2e6fd0c894eb04e3e5cac4ad64bd873f69e78629450fc048bfe4b332e73fb167"
+    },
+    {
+      "path": "sheets/work_result_0.webp",
+      "bytes": 2048704,
+      "sha256": "dc5aebd13d56d768bcbe43063f4bad96979dd57c6e5810fa0eb37feb09517bce"
+    },
+    {
+      "path": "sheets/work_result_1.webp",
+      "bytes": 2002540,
+      "sha256": "ddad4d52722d498bccdb0bfcfed80366a1abd1bfcecb85dc0c83316d2b3a8190"
+    },
+    {
+      "path": "sheets/work_success_0.webp",
+      "bytes": 2854570,
+      "sha256": "113c25888355db1ccff831654b529bd56bd40b2d82b3e02480ca33a7a763c2ed"
+    },
+    {
+      "path": "sheets/work_success_1.webp",
+      "bytes": 2301322,
+      "sha256": "55f2a72069db01b9ee3d30898763085475a5a813d57b420b5be4701e22d1166a"
+    },
+    {
+      "path": "sheets/work_error_0.webp",
+      "bytes": 1555590,
+      "sha256": "c567b9197855bee1bd45c3b6ed96cc38813659fbeee22803ea1b5c165bc47bf3"
+    },
+    {
+      "path": "sheets/work_error_1.webp",
+      "bytes": 1918276,
+      "sha256": "05f799dc7963b21bc566a3c186d2b07a4f6b8a8e6fffc7462964b807da9df69b"
+    },
+    {
+      "path": "sounds/alert.wav",
+      "bytes": 42380,
+      "sha256": "76a5198a492431d88e273d1367a3e5971db4947d20355491da2d33eeff52de1b"
+    },
+    {
+      "path": "sounds/bonk.wav",
+      "bytes": 21212,
+      "sha256": "7b2a3e153e4f9fbd3ead2669c51b7327d92da05f0ec41b1f061233b8a9120642"
+    },
+    {
+      "path": "sounds/hiss.wav",
+      "bytes": 30032,
+      "sha256": "42a95bba6aa51ac7bbb4affeecb1fde16e1f1eb327898257cfd6004690d48d65"
+    },
+    {
+      "path": "sounds/land.wav",
+      "bytes": 12392,
+      "sha256": "fb2becea6777b83df022750d2f09dad70cac0c21fee4e43a10339893068cb930"
+    },
+    {
+      "path": "sounds/nom.wav",
+      "bytes": 22976,
+      "sha256": "406d71c6122f1904198e83b8b63eac61c6c8945a5abf0999a4d53ba66716c289"
+    },
+    {
+      "path": "sounds/nya.wav",
+      "bytes": 24740,
+      "sha256": "2a9e5daf551f288bd4db9df5470c768c2f2515203c93623a45e02ac2ddaee8b9"
+    },
+    {
+      "path": "sounds/palm.wav",
+      "bytes": 54728,
+      "sha256": "ec3acd2c41e9f6de8ac07236d58f04466609fd5ee8044674d93e4301fef0d79f"
+    }
+  ],
+  "total_bytes": 52876318
+}

@@ -6,7 +6,7 @@ import uuid
 
 from smart_policy import SmartPolicy, _locked
 
-CRITIQUE_KINDS = frozenset(('manual', 'passive', 'icebreaker', 'idle', 'interaction'))
+CRITIQUE_KINDS = frozenset(('manual', 'passive', 'icebreaker', 'idle', 'interaction', 'care'))
 STAT_KEYS = ('click', 'drag', 'fling', 'sling', 'candidate', 'hit', 'success', 'failure')
 
 

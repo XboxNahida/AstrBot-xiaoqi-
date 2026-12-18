@@ -85,7 +85,8 @@ def test_all_original_settings_tabs_styles_and_controls_remain(original_config, 
         original_tabs = [reference.tabs.tabText(i) for i in range(reference.tabs.count())]
         assert [window.tabs.tabText(i) for i in range(len(original_tabs))] == original_tabs
         assert window.styleSheet() == reference.styleSheet()
-        assert window.tabs.tabText(window.tabs.count() - 1) == "云端与模型"
+        assert window.tabs.tabText(window.extension_tab) == "云端与模型"
+        assert window.tabs.tabText(window.theme_tab) == "主题与IDE联动"
         for name in ("input_key", "combo_provider", "combo_tts_engine", "combo_voice", "chk_memory", "input_name", "txt_custom_prompt", "log_browser", "btn_check_update", "btn_manual_test"):
             assert type(getattr(window, name)) is type(getattr(reference, name))
         assert window.extension.route_combo.findData("original") >= 0
@@ -319,6 +320,7 @@ def test_original_controller_direct_model_preserves_images_persona_and_memory(or
     monkeypatch.setattr(original, "get_foreground_window_info", lambda: {"scene": "work", "title": "测试编辑器", "process": "editor.exe", "rect": (0, 0, 20, 20)})
     runtime = create_runtime("classic", state_dir=tmp_path)
     try:
+        consume_startup_greeting(runtime)
         config = copy.deepcopy(runtime.bridge.config)
         config["route"] = "direct"
         config["profiles"][0].update(base_url=url, model="test-model")

@@ -64,5 +64,3 @@ def test_pixmap_cache_decodes_on_demand_and_evicts_old_sheets(tmp_path):
     with pytest.raises(ValueError, match="动画"):
         cache.get(tmp_path / "absent.png")
     assert len(cache) == 2
-
-

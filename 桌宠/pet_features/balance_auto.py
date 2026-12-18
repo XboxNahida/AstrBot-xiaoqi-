@@ -1,6 +1,7 @@
 """按模型请求地址识别只读余额接口；不执行外部查询脚本。"""
 import math
 import time
+from datetime import datetime
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
@@ -17,6 +18,42 @@ def number(value):
     if not math.isfinite(result):
         raise ValueError('金额无效')
     return result
+
+
+def request_quota(body, selected_model):
+    """仅接受中转明确声明的次数估算，绝不换算成金额。"""
+    if (body.get('object') != 'local_request_quota' or body.get('scope') != 'relay_only'
+            or body.get('estimated') is not True or body.get('error')
+            or body.get('success') is False or body.get('code') is False):
+        raise BalanceError('中转未返回有效的每日请求额度；未记录为金额余额')
+    rows = body.get('models')
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+        raise BalanceError('中转返回的模型次数列表无效')
+    models, seen = [], set()
+    for row in rows:
+        if not isinstance(row, dict):
+            raise BalanceError('中转返回的模型次数无效')
+        model = row.get('model')
+        values = [row.get(k) for k in ('used', 'total', 'remaining')]
+        if (not isinstance(model, str) or not model.strip() or len(model) > 200
+                or any(ord(c) < 32 for c in model) or model in seen
+                or any(type(v) is not int or v < 0 for v in values)
+                or values[2] != max(0, values[1] - values[0])):
+            raise BalanceError('中转返回的模型次数无效')
+        seen.add(model)
+        models.append({'model': model, 'used': values[0], 'total': values[1], 'remaining': values[2]})
+    reset = datetime.fromisoformat(body.get('resets_at', ''))
+    if reset.tzinfo is None or reset.utcoffset() is None:
+        raise BalanceError('中转返回的额度重置时间缺少时区')
+    counts = {}
+    for key in ('observed_requests', 'unassigned_requests'):
+        value = body.get(key)
+        if value is not None and (type(value) is not int or value < 0):
+            raise BalanceError('中转返回的统计次数无效')
+        counts[key] = value
+    return dict(models=models, selected_model=str(selected_model).removeprefix('models/'),
+                resets_at=reset.isoformat(), historical_incomplete=body.get('historical_incomplete') is True,
+                **counts)
 
 
 class AutoBalanceClient:
@@ -83,6 +120,13 @@ class AutoBalanceClient:
             if status not in (200, 404, 405):
                 raise BalanceError(f'余额接口HTTP {status}；请检查当前密钥权限或稍后重试')
             status, body = get('/api/usage/token/')
+            if status in (404, 405):
+                quota_status, quota_body = get('/v1/quota')
+                if quota_status == 200:
+                    return dict(result, available=True, scope='relay_only',
+                                request_quota=request_quota(quota_body, self.profile.get('model', '')))
+                if quota_status not in (404, 405):
+                    raise BalanceError(f'每日请求额度接口HTTP {quota_status}；请检查密钥权限或稍后重试')
             if status != 200:
                 raise BalanceError(f'未识别到可用余额接口（HTTP {status}）；该站可能需要独立查询凭据')
             row = body.get('data', {})

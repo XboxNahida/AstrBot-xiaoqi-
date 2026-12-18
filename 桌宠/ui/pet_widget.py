@@ -24,6 +24,7 @@ OUTFIT_LABELS = {
 class DesktopPetWidget(QWidget):
     open_settings = pyqtSignal()
     request_critique = pyqtSignal()
+    interaction_released = pyqtSignal()
     user_replied = pyqtSignal(str)
     toggle_tts = pyqtSignal()
     toggle_auto = pyqtSignal()
@@ -74,6 +75,9 @@ class DesktopPetWidget(QWidget):
         self._anim_timer.start(120)
 
     def _load_avatar(self, path: str):
+        local = getattr(self, 'hakimi_local', None)
+        if local is not None:
+            local.cancel('avatar-changed')
         self.avatar_path = path
         self.current_filename = os.path.basename(path)
         if os.path.exists(path):
@@ -163,26 +167,28 @@ class DesktopPetWidget(QWidget):
         super().showEvent(event)
         self.raise_()
 
-    def show_critique(self, text: str):
+    def show_critique(self, text: str, tone=''):
         self.raise_()
+        self.bubble.set_tone(tone)
         bw, bh = self.bubble.calculate_size(text)
 
-        # Position bubble nicely above-left of pet based on pre-measured size
-        bx = self.x() - bw + 45
-        by = self.y() - bh - 6
-
-        # Check screen bounds
-        screen = self.screen() or QApplication.primaryScreen()
-        if screen:
-            geom = screen.availableGeometry()
-            if bx < geom.x() + 10:
-                bx = self.x() + self.width() - 30
-            if by < geom.y() + 10:
-                by = self.y() + self.height() + 10
-
+        bx, by = self._calc_bubble_pos(bw, bh)
         self.bubble.move(bx, by)
-        self.bubble.show_text(text)
+        self.bubble.show_text(text, tone=tone)
         self.bubble.raise_()
+
+    def _calc_bubble_pos(self, width, height):
+        local = getattr(self, 'hakimi_local', None)
+        if local is not None:
+            point = local.controls.bubble_position(width, height)
+        else:
+            from PyQt6.QtCore import QSize
+            from ui.pet_artwork import PetArtwork
+            from ui.pet_layout import bubble_position
+            screen = self.screen() or QApplication.primaryScreen()
+            area = screen.availableGeometry() if screen else self.geometry().adjusted(-1000, -1000, 1000, 1000)
+            point = bubble_position(PetArtwork(self).body_rect().translated(self.pos()), area, QSize(width, height))
+        return point.x(), point.y()
 
     def reopen_last_bubble(self):
         """Reopens the last critique in the interaction dialog for chatting."""
@@ -217,7 +223,7 @@ class DesktopPetWidget(QWidget):
             if self.bubble.isVisible():
                 bw = self.bubble.width()
                 bh = self.bubble.height()
-                self.bubble.move(new_pos.x() - bw + 45, new_pos.y() - bh - 6)
+                self.bubble.move(*self._calc_bubble_pos(bw, bh))
                 self.bubble.raise_()
             if self.interaction_dialog.isVisible():
                 dw = self.interaction_dialog.width()
@@ -232,10 +238,12 @@ class DesktopPetWidget(QWidget):
                 "pet_pos_y": self.y()
             })
             event.accept()
+            self.interaction_released.emit()
 
     def mouseDoubleClickEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
-            self.request_critique.emit()
+            if not getattr(self, 'feature_hakimi_gestures', False):
+                self.request_critique.emit()
             event.accept()
 
     def _show_context_menu(self, pos: QPoint):

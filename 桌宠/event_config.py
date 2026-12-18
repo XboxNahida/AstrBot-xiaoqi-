@@ -4,11 +4,13 @@ import copy
 SCENES = {'desktop': '桌面', 'text': '阅读与办公', 'work': '代码与调试',
           'browser': '网页', 'ai': 'AI工具', 'video': '视频与直播', 'game': '游戏', 'general': '其他程序'}
 INTERACTIONS = {'click': '点击与摸头', 'drag': '拖动放置', 'fling': '甩飞', 'sling': '弹射'}
+CARE_EVENTS = {'egg': '解锁彩蛋', 'level': '养成升级', 'rare_feed': '稀有零食',
+               'ide_error': '连续任务报错', 'ide_complete': '任务完成', 'pomo': '番茄专注结束'}
 PRESETS = {'balanced': '省心陪伴', 'quiet': '极省调用', 'active': '活跃陪伴'}
 BEHAVIOR_KEYS = ('dynamic_probability', 'idle_once', 'scenes', 'probabilities', 'interactions')
 NEW_BEHAVIOR_KEYS = ('completion_cooldown_seconds', 'activity_enabled', 'rhythm_enabled', 'activity_samples',
                      'activity_probability', 'quiet_enabled', 'quiet_min_minutes',
-                     'quiet_max_minutes', 'quiet_probability')
+                     'quiet_max_minutes', 'quiet_probability', 'care_probabilities')
 
 
 def defaults():
@@ -20,6 +22,8 @@ def defaults():
             'quiet_probability': 30,
             'scenes': dict.fromkeys(SCENES, True),
             'probabilities': {'ordinary': 20, 'boundary': 45, 'strong': 75},
+            'care_probabilities': {'egg': 75, 'level': 75, 'rare_feed': 40,
+                                   'ide_error': 45, 'ide_complete': 45, 'pomo': 75},
             'interactions': {key: {'enabled': True, 'window_seconds': 10,
                                    'threshold': threshold, 'probability': probability}
                              for key, threshold, probability in
@@ -47,10 +51,14 @@ def apply_preset(cfg, name):
         behavior = defaults()
         if name == 'quiet':
             behavior['probabilities'] = {'ordinary': 0, 'boundary': 15, 'strong': 45}
+            behavior['care_probabilities'] = {key: round(value * .5)
+                for key, value in behavior['care_probabilities'].items()}
             for entry in behavior['interactions'].values():
                 entry['probability'] = round(entry['probability'] * .5)
         elif name == 'active':
             behavior['probabilities'] = {'ordinary': 35, 'boundary': 65, 'strong': 90}
+            behavior['care_probabilities'] = {key: min(100, value + 15)
+                for key, value in behavior['care_probabilities'].items()}
             for entry in behavior['interactions'].values():
                 entry['probability'] = min(100, entry['probability'] + 15)
     else:
@@ -84,6 +92,10 @@ def validate(cfg):
         value = cfg.get('probabilities', {}).get(key)
         if type(value) is not int or not 0 <= value <= 100:
             raise ValueError('场景概率须为0至100')
+    care = cfg.get('care_probabilities')
+    if (not isinstance(care, dict) or any(type(care.get(key)) is not int
+            or not 0 <= care[key] <= 100 for key in CARE_EVENTS)):
+        raise ValueError('养成事件概率须为0至100的整数')
     if not isinstance(cfg.get('interactions'), dict):
         raise ValueError('鼠标互动配置无效')  # noqa: TRY004 -- 配置校验统一返回ValueError。
     for key in INTERACTIONS:

@@ -33,12 +33,12 @@ class LiveStore:
     def defaults():
         return {'version': 1, 'inherit': True, 'url': '', 'key': '', 'model': 'gemini-3.8-live',
                 'persona': 'current', 'voice': '', 'input_device': '', 'output_device': '',
-                'volume': 80, 'setup_timeout': 30, 'transcription': True}
+                'volume': 80, 'setup_timeout': 30, 'transcription': True, 'context_compression': True}
 
     @staticmethod
     def validate(cfg):
-        for field in ('inherit', 'transcription'):
-            if type(cfg[field]) is not bool:
+        for field in ('inherit', 'transcription', 'context_compression'):
+            if type(cfg.get(field, True)) is not bool:
                 raise ValueError('实时语音开关无效')
         for field in ('url', 'key', 'model', 'persona', 'voice', 'input_device', 'output_device'):
             if not isinstance(cfg[field], str):

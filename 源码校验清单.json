@@ -16481,11 +16481,11 @@
   },
   {
     "路径": "README.md",
-    "SHA256": "0ff3ee843b7aa7a97fd53cef7f706c1be7a3d0e2d101458507dfc4186696fc7e"
+    "SHA256": "d24653e881f9d16e87dd4b10c6cde3893aa74b670177382a96e07cd22dde89c0"
   },
   {
     "路径": "debug_state.md",
-    "SHA256": "78e0a700f804ff013686d4ffec46fa4c846462f2ad7998f399cd38fa1eb38e73"
+    "SHA256": "8a39d02ed2a494b1c9ae10c0a070bf841cff629b450b82f61006fe105632f542"
   },
   {
     "路径": "deployment/配置受限任务执行.ps1",
@@ -16708,6 +16708,10 @@
     "SHA256": "3c6599d76b78f9deab175a2c238027a80fd5ee504b2daa8b4c77d1f41b115b1e"
   },
   {
+    "路径": "发布说明-20261218-桌宠.md",
+    "SHA256": "4889c7fa4d26fa4218c598188d9c037ab71f3d10daf47256c8c5931fc59221cb"
+  },
+  {
     "路径": "发布预设/data/cmd_config.json",
     "SHA256": "2ad9fe10e5e2e2e977c7a7736588d209902b5ff934e147a6481449b6194b011a"
   },
@@ -16777,11 +16781,15 @@
   },
   {
     "路径": "导出检查报告.json",
-    "SHA256": "09d1575d08ab55024f625460757682c3e5a75ad5d02b648040ca50911fad3038"
+    "SHA256": "4c27e56432d69637fe67056d77de802b9c8e4fd29a356bb3c1980375a1035fb8"
+  },
+  {
+    "路径": "桌宠/.github/workflows/build_mac.yml",
+    "SHA256": "47d7c1a0c8500a4fffbcf5227d41e81eeef152c2b1fbd10edb283cc09bf4b8f5"
   },
   {
     "路径": "桌宠/.gitignore",
-    "SHA256": "3d9ce332ba7a93eba88eaeb6e0d89fb9dcd4222b157206327cba916618f16a16"
+    "SHA256": "d58135130c7a5a7ddd86101ebe511f20f609efc67388d22bb8c0069a5f73364e"
   },
   {
     "路径": "桌宠/DSH交互使用说明.md",
@@ -16789,23 +16797,23 @@
   },
   {
     "路径": "桌宠/HaGemi.spec",
-    "SHA256": "80e39b7293fd6b66a5299985e98145a3d8d61adcc00051dc77337afdd5d06e25"
+    "SHA256": "ac3f696ac3b74aff1971bc77ada210876342c54d79ae3947491edb3c8782e720"
   },
   {
     "路径": "桌宠/HaGemiDynamic.spec",
-    "SHA256": "9877d19a0572f55cf4cadf5357cae5ee4bcb0f2e4075f676c6efe7d291272e68"
+    "SHA256": "8f02712c2e95134df992fe0ab83be56840928975b2b95810876fc7520ad360c2"
   },
   {
     "路径": "桌宠/README.md",
-    "SHA256": "d67ed63ac011cf106ce41f2940291de992fa721887bca57241139fee00124146"
+    "SHA256": "2e632c86c01860e50aedb5c5b188cc228d0ce775f9117f57c5e788c39f6d78a2"
   },
   {
     "路径": "桌宠/README_macOS.md",
-    "SHA256": "4b1c72fb50bdb451fe080e8a3396b676ef2d9631d27e58355459c93035921632"
+    "SHA256": "4d85b730c7633a566f5a59520fc49715df773509adff474af14c6c7c9cf672c3"
   },
   {
     "路径": "桌宠/app_paths.py",
-    "SHA256": "e1a3950b12252784e5307a0b13dd1d97ff596308a7f0a84cc643076afc128da4"
+    "SHA256": "c1738f4db91889a6ed4e9d13a110fa532a504e61e67d7c67fbbed23d113c8023"
   },
   {
     "路径": "桌宠/assets/app_icon.icns",
@@ -17096,8 +17104,12 @@
     "SHA256": "e8d885505949f3a5f4abdd5dd0d53696bd1371ad26ffbf4f310dcd77c8cdae89"
   },
   {
+    "路径": "桌宠/assets/composer_perch.png",
+    "SHA256": "ca752cdd5f302dc90f8c558e05d0ec14017adb08ee3cb7f2813a7f73740935a0"
+  },
+  {
     "路径": "桌宠/assets/dynamic_actions/写代码.json",
-    "SHA256": "c4e04815f6325d4a0c532d74783506688646564a40831c637696b947af889925"
+    "SHA256": "5bed0b47687c4f46e4f4eeda0768b34920309683acd677c00780ec8996ebae3d"
   },
   {
     "路径": "桌宠/assets/dynamic_actions/写代码.webp",
@@ -17105,7 +17117,7 @@
   },
   {
     "路径": "桌宠/assets/dynamic_actions/工作状态-思考冒泡.json",
-    "SHA256": "b23ee8831c58c35b991e9a1a26ebca80074144a61c42837bc7173739c67a89eb"
+    "SHA256": "02589816d6832c4173bde0ce8609c2923772031a6e9b04254cd0f852f7808eac"
   },
   {
     "路径": "桌宠/assets/dynamic_actions/工作状态-思考冒泡.webp",
@@ -17113,7 +17125,7 @@
   },
   {
     "路径": "桌宠/assets/dynamic_actions/待机呼吸休闲.json",
-    "SHA256": "6636877459e11b1a56ebc7d73bccf811a57594d2524a568077f343d620a8cac7"
+    "SHA256": "ea977db9ed3543c7fd8f1ddb363fc99296479e8aa357142cd9d91d8ced12e109"
   },
   {
     "路径": "桌宠/assets/dynamic_actions/待机呼吸休闲.webp",
@@ -17121,7 +17133,7 @@
   },
   {
     "路径": "桌宠/assets/dynamic_actions/点击回应-开心跃动.json",
-    "SHA256": "5a427d133808be70f90cfd3e40ab9ad8dec7a8dd4ba61405784b4f55270df491"
+    "SHA256": "07a0b8530385615d18f238f096fb269fefd2c461a58bb42ea87f1d3efeae59bf"
   },
   {
     "路径": "桌宠/assets/dynamic_actions/点击回应-开心跃动.webp",
@@ -17129,7 +17141,7 @@
   },
   {
     "路径": "桌宠/assets/dynamic_actions/被吓一跳.json",
-    "SHA256": "ba59d8070f6b249a979ea12f9c9e2714a09f5f2577ce510e845cf6971de3e4bc"
+    "SHA256": "46ea6ce2c6ffd99123ac6855c6e35c71247b324d4058c8ef880b06f32c6a0f67"
   },
   {
     "路径": "桌宠/assets/dynamic_actions/被吓一跳.webp",
@@ -17137,7 +17149,7 @@
   },
   {
     "路径": "桌宠/assets/dynamic_actions/被鼠标拖拽悬空反馈.json",
-    "SHA256": "2d215af5704d7750edaf4d778df64833bf2abb1a152ee09b2479b8f72324a6cb"
+    "SHA256": "e15d848620800673d84a41772a7a115fb722ba8e41433b8e5587d6f5b35c9295"
   },
   {
     "路径": "桌宠/assets/dynamic_actions/被鼠标拖拽悬空反馈.webp",
@@ -17145,7 +17157,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/actions.json",
-    "SHA256": "173aa8bee168c8132d6ee762b9eafa1b6a5d17cd5eb47e591c17fd0f9712d9ff"
+    "SHA256": "6e5b8610b8320115f3bc5691914b07e9c1d77fef98bd777b29b6eb6eb4a5d88d"
   },
   {
     "路径": "桌宠/assets/gemini_actions/audio/下五子棋.m4a",
@@ -17537,11 +17549,11 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/manifest.json",
-    "SHA256": "1ddf50568f446b913459cfb8b686d79d9cf17b8f1999f577a6011e7a93227b3d"
+    "SHA256": "937910b62361668fd8c697cd2a9a2d44873313415fe6450442ad0fbb6d06c0ce"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/下五子棋.json",
-    "SHA256": "7b173a318a4ac5be03bf5c1ce389dc154b36a83e18194db81d5863bb1bf84d08"
+    "SHA256": "b5fc1b16dfca4fb49438c776aa03cbd9763b8e56a9c4c2e0182bc62c2aeca26b"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/下五子棋.webp",
@@ -17549,7 +17561,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/优雅猫耳娘舞.json",
-    "SHA256": "4e7d09cf40b4fa8a77bb7c6c472d38e07c6736de2f41d96d4cd228ae3f2f6de6"
+    "SHA256": "33a35da85703fad0c57cca09d65d45aa2c8a8c3ad955926acfdc9c8f9bda2830"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/优雅猫耳娘舞.webp",
@@ -17557,7 +17569,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-分文不剩.json",
-    "SHA256": "a467ded8aa7ba8ea210254c3cb72ef7bc9885113ebc02e89076531b908857655"
+    "SHA256": "c95ccdc59bdf44c5b41c50571cd8eebd743dac0f2f31fd1db271b18d895338aa"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-分文不剩.webp",
@@ -17565,7 +17577,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-数金皱眉.json",
-    "SHA256": "e14ab40178b02810e101b7aabfe9fdf144b665a7b965cdfcd8eb1096cf87cd31"
+    "SHA256": "8e6b6c5a4ef107a271f5f5a452ef2687cd14c5bd99198488f472544c1ed84a8d"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-数金皱眉.webp",
@@ -17573,7 +17585,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-袋空如洗.json",
-    "SHA256": "37f4dacbba66845f5a458a7ca897eb30e213d73256c27b803290f5ae64be97f2"
+    "SHA256": "a76e0a659539062d2fe47fd24982265c07a55d32dae7fa94212d1832d6414d96"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-袋空如洗.webp",
@@ -17581,7 +17593,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-金袋叮当.json",
-    "SHA256": "53e885d4ecdf047b1524d0d9bab3f6db9762358c6c863b7116af4b98c0ee101c"
+    "SHA256": "008831c53c9f802dba82ace52370ef19855ecf4f23c24c9dcb3b54d97a773512"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-金袋叮当.webp",
@@ -17589,7 +17601,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-钱袋如常.json",
-    "SHA256": "361cc161103a89e96448d6515e5c48b56f1046d22aa91afb6379f75c1c889736"
+    "SHA256": "bedb4f0d88110f7b40130ae3ac59952dd32835c7b2fe89b23ce02083ce0bce6d"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-钱袋如常.webp",
@@ -17597,7 +17609,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-钱袋满溢.json",
-    "SHA256": "744e1823170dc2f53468d796c706647c12481ae322b162de308d34fa57fb7950"
+    "SHA256": "18ec98b0b358c35498f3c64610bf9c2e4c272b6a61e707ae20acaad30e0a3b6e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/余额-钱袋满溢.webp",
@@ -17605,7 +17617,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/偷吃零食被抓住.json",
-    "SHA256": "6f3350dfd2673be09da82350638e524fbcc61b8d748a53a8e7753c7d57d756cb"
+    "SHA256": "dc46aa9dcfe44099b40f50f557095992f25025272df29f4de4a842ccda653edd"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/偷吃零食被抓住.webp",
@@ -17613,7 +17625,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/写代码.json",
-    "SHA256": "c4e04815f6325d4a0c532d74783506688646564a40831c637696b947af889925"
+    "SHA256": "5bed0b47687c4f46e4f4eeda0768b34920309683acd677c00780ec8996ebae3d"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/写代码.webp",
@@ -17621,7 +17633,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/写福字.json",
-    "SHA256": "24c071772f86bc6d8053bfa9245e98bf5b30073465dd0e09296bdd4d03c13da7"
+    "SHA256": "22da59c329530a495960ffa5ce8a2c5295263bbfbc77c36a5e996e5a9bc1cc0e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/写福字.webp",
@@ -17629,7 +17641,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/凭空生花.json",
-    "SHA256": "5a9a50cb2090406a4b5bb43628421eb88e8613aabff03779102c534b91abb102"
+    "SHA256": "b736c59af294fef99dd6a64f2070df01bc0e18dc1e1413b179de337a8b2d7bd3"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/凭空生花.webp",
@@ -17637,7 +17649,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/动物环绕.json",
-    "SHA256": "76ed9647f7dfbdfb37bcb7341006003d49517b83146c114af5223d3885db6da3"
+    "SHA256": "f6e6bdc67b561a2a18edef243841a9782e3669d7d5f5c12c65af1e7715cfd78b"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/动物环绕.webp",
@@ -17645,7 +17657,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地专心玩魔方.json",
-    "SHA256": "6f621e113078f58fc68b3f4d91318c573268c4f3acf728833981efa2459dd236"
+    "SHA256": "791ba3a7b5d3506d1b848198f224dcf5386ebd2e2d4d8e63aacf9295d73267c5"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地专心玩魔方.webp",
@@ -17653,7 +17665,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地小憩沉眠.json",
-    "SHA256": "2bc4f75feb9cef578e0557ae3164d0b3c2b80a37dbc065e427d3f528a4f0f8a4"
+    "SHA256": "44eb9b9d7ec04e490b8461aa8ee583078a218b57a0ae1205bead64dd5ff175d3"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地小憩沉眠.webp",
@@ -17661,7 +17673,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地左转奔跑.json",
-    "SHA256": "f889da19451c437b2abf92fb80291dd137cd63569e38e5fdae05936b2a2a8f1c"
+    "SHA256": "0463aef093f3637ac773c1c34f55b70dbd671a28eed42944b72be2ad26206297"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地左转奔跑.webp",
@@ -17669,7 +17681,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地敲击桌面互动.json",
-    "SHA256": "4f9693aa858383bbff5748840951facd87a5efbd7cf584d6d5f749fe1bbdb13d"
+    "SHA256": "6f7c91b40e18fe657428572867a86e384f4de015395d5cab253d586a2a7de9d3"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地敲击桌面互动.webp",
@@ -17677,7 +17689,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地漂浮踏步.json",
-    "SHA256": "609c4986049f5a1ffbcc9ad032631bdb9b0f2373755f6c1051d794c25d96588b"
+    "SHA256": "d99c48f1b50599c3bdc0ce82922ce2aebdc75eef707bddee62ba3b3f1125d045"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地漂浮踏步.webp",
@@ -17685,7 +17697,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地跳跃抓碎头顶物品.json",
-    "SHA256": "e527a90391ab0b9f843d2dcf5fa6750a0388a0c374ccf68de325f3bbfd0990c4"
+    "SHA256": "130785c3b798074d40975637fccd2207862e5d1b7ec7ffcdac39db888fa7544a"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地跳跃抓碎头顶物品.webp",
@@ -17693,7 +17705,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地蹲下玩玩具汽车.json",
-    "SHA256": "10a4b6ccf77c795642352c546cec3181f6db3aa4d11505b48b8d4a68368f2e4d"
+    "SHA256": "43089744c9a82f144cb385191997bbf180c1682b3c519452c115bb3e9d9d6c7e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地蹲下玩玩具汽车.webp",
@@ -17701,7 +17713,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地重力下蹲压缩.json",
-    "SHA256": "7cdeec9391e9fc40332e0e5876f294fab65c652f9b98a9e5a36488355479c9fc"
+    "SHA256": "9c70eece67bb1cbe24cbafb6f366ce32b209e14b3ad59d9ba3ff0fd4db30360f"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/原地重力下蹲压缩.webp",
@@ -17709,7 +17721,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/变鸽子.json",
-    "SHA256": "77a73805db7e7cc55d9890f7205a6eeb7f2f5a918643d0dc05a2dd2d74e00fe7"
+    "SHA256": "bfdc2fb060c4ac88a983ee14df6c2041f1d2b3f8d9b143cccb78e85243c21444"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/变鸽子.webp",
@@ -17717,7 +17729,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/可爱宅舞.json",
-    "SHA256": "7f2f713ad0dce3ab77a1877edd2befc12c725108218a5baedc8d6d6fcb63de59"
+    "SHA256": "682e6d74505b23f16fc8246229c9a253d419ad2f2a3392163021923be98663a1"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/可爱宅舞.webp",
@@ -17725,7 +17737,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃Token.json",
-    "SHA256": "f099b92260f0ec4c1de99e9bff870a7294453647e9eef25991b67122e3e89d7e"
+    "SHA256": "d553855c914d50ca8e6d70c2bc58e305044af82c963a764634c08269a8a5ebb0"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃Token.webp",
@@ -17733,7 +17745,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃冰淇淋融化.json",
-    "SHA256": "7afc0496dea863daabbc7ae9e449c33f76bade9ae67fb7515891467d39340af5"
+    "SHA256": "8377c702bee20279ac1c1ab4c5e7383d8061e7ec62ce5e35fd9a15b51f21110e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃冰淇淋融化.webp",
@@ -17741,7 +17753,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃午餐.json",
-    "SHA256": "4e9eb04f805da83f43964ec9163e868a9c1198b70c46b453a5741dd5dd8e501e"
+    "SHA256": "57750184d150f2be52cb15c5e9b7025ce5fa8a7128bbd3fc183560b0795ac293"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃午餐.webp",
@@ -17749,7 +17761,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃大闸蟹.json",
-    "SHA256": "30d46aa321e6f0a598e22a7685e9cf52a038cb1a242f23273a7bf0a89cfa0608"
+    "SHA256": "92243e7679c701544b26280c0f31456a25d3382dc7082fb9963062e22826cd7c"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃大闸蟹.webp",
@@ -17757,7 +17769,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃年糕.json",
-    "SHA256": "09b98db49294ec4b75a1d17bb9fd26dfa75e5258a02edd241893b940dab113b0"
+    "SHA256": "a5dc1b13c8bf5740d912eca1578fc914b55340c2f135e22824594e1bb22e9541"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃年糕.webp",
@@ -17765,7 +17777,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃早餐.json",
-    "SHA256": "d0715599cb5deb9ee01dacff9de67ac7a991f6fab1a782e78eee5bc7e79d674b"
+    "SHA256": "a6866dad207c17b436e2a986f403271f5230f4b0e486a3f75fed6b909a17880b"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃早餐.webp",
@@ -17773,7 +17785,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃晚餐.json",
-    "SHA256": "8c6770ec892b884e0dc6c0baabf1f4946a543cf91e9268cb7637de7a9a80e992"
+    "SHA256": "060ea1ea88a6032a8cc6b3a6d7f5a4fe7913e57456745cd216a7493cf80d396d"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃晚餐.webp",
@@ -17781,7 +17793,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃汤圆.json",
-    "SHA256": "2a162b75532a2c286402bff370c809a10d4fc7b2c88f4fd9c05f777846bfc5bf"
+    "SHA256": "8a24fb55880e6bbb41efbbf2afd9977ef6f47844f3970c6b4aafb886858da84a"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃汤圆.webp",
@@ -17789,7 +17801,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃白饭.json",
-    "SHA256": "baf212db33871995194762607528646575179d61191a1ad0be7b3e418f1ec3aa"
+    "SHA256": "86273263936654a920ef7be2cc2466808a3cd9742546d5f5ee2ea4ae2963cb47"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃白饭.webp",
@@ -17797,7 +17809,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃粽子.json",
-    "SHA256": "0e909d64644a240afe71c98463bdb900f2febed69e909e3eb983a0609eaa68c2"
+    "SHA256": "27dd9cc7cb21b8a8382211b8e508e30a6f683b07f595c2673491cff3acbe0fbc"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃粽子.webp",
@@ -17805,7 +17817,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃糖葫芦.json",
-    "SHA256": "99df815e9ab7ea090c30cb9e0ebfa16195e54f16f03a16ff08945f82bbcff92d"
+    "SHA256": "0a81e2527f55aa1658d90db7fa892b436f184590a5f9556e109e55043a2234bc"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃糖葫芦.webp",
@@ -17813,7 +17825,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃腊八粥.json",
-    "SHA256": "934e0cf749d5a7a4bf2a40af4dfe1b6bcfc29fa80c7285aee1de7f4a199fa753"
+    "SHA256": "7c4f1559f2834fa395d3d8f4c436a7bf85016a42d496a3335d1d9434ec519023"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃腊八粥.webp",
@@ -17821,7 +17833,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃西瓜.json",
-    "SHA256": "1fa725be4143ac749d3a15e9b0325c49c2686869e9c029b8096fe64f76d6ad7c"
+    "SHA256": "87ac6b39f271f75676ea65f8def460f4533c8c1920a5f48121b552c69b08414e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃西瓜.webp",
@@ -17829,7 +17841,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃重阳糕.json",
-    "SHA256": "3f71aa29a69072cb9dabfe9796f51d626669b45726ef06d9961affe225c8ca14"
+    "SHA256": "ed6d525fbdfd101ae5c6fc065e1f179897501875e3daf2aca063256fa92dfbaa"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃重阳糕.webp",
@@ -17837,7 +17849,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃长寿面.json",
-    "SHA256": "af43fca0e79c035fed3353e0df23b7764977437bcbcd99d4093489f0bd7c8b82"
+    "SHA256": "8f2dba7ee40e0a709217c538f42d8867f823816a71cfb4e780cac71465a0e665"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃长寿面.webp",
@@ -17845,7 +17857,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃青团.json",
-    "SHA256": "aa3b4460fe531abc12579e9595e434f686335036b422a6ae95bab013582aa164"
+    "SHA256": "62feb02099fc37179425c850d254f490b38948cda39c9654862dbbd692bcb92d"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃青团.webp",
@@ -17853,7 +17865,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃饺子.json",
-    "SHA256": "80a876f9c76c1047d91edc599fd53d62d99c3f0ea1c5f9b53186c8e84f50370d"
+    "SHA256": "818dd1d9339d6bc184f98057c8b30abb328565e2a964aa2f8344753b551e4e33"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吃饺子.webp",
@@ -17861,7 +17873,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吹气球.json",
-    "SHA256": "94b53acbf3a03af09d4196e55a4a96559dd14fbb4cde6d90f983287298d11962"
+    "SHA256": "df03e2b36390961e785240fee36ad7d5fbb255d63cca39d2326da5c233f28458"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/吹气球.webp",
@@ -17869,7 +17881,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/哈欠连天.json",
-    "SHA256": "8a504817ec9e264b829d8cfc1e29a35b655444bade2f8f984270ea6dfe23c3fd"
+    "SHA256": "7610e046cabfaca4a3b3dc1d05aa553324cb884d8455e71c4b8d1481c31bde02"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/哈欠连天.webp",
@@ -17877,7 +17889,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/嘟嘴吹泡泡特效.json",
-    "SHA256": "1aace2292dd90d317ff7fb29a347cf263400ddfe5b2ff212a15868562828ca3c"
+    "SHA256": "b321c3ae170d4f15cefa38f7be63f8618b1598a7416ad09ba87bf10cb318cea3"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/嘟嘴吹泡泡特效.webp",
@@ -17885,7 +17897,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/堆雪人.json",
-    "SHA256": "ae8c11a495772069599c88c9f53faf1f09f2b407ec5df84dda7d7c707e829675"
+    "SHA256": "ea840144c9836a77e79a980f3fefd26c13a39d6cb9752cb0bdd975a188f2b42c"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/堆雪人.webp",
@@ -17893,7 +17905,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/大口吃零食.json",
-    "SHA256": "4d898eb0cf39ba87010d08dcaaba41ccdfd22ef94082ea49000cba3bbee23b2f"
+    "SHA256": "1a54cbf31049e5bf09b79584be6371aeac07b0377a1784aa15ca64b2cf03216e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/大口吃零食.webp",
@@ -17901,7 +17913,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/小幅度原地360度旋转展示.json",
-    "SHA256": "8d9301fa0f4e31591ef8304a8027b10f32c2fc2c80ac042179d2b9d5a541ef16"
+    "SHA256": "690faf919832cc64ffeac534f955bd09f9c661be5e1d10a7bec00ac8d05009d1"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/小幅度原地360度旋转展示.webp",
@@ -17909,7 +17921,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/小提琴演奏.json",
-    "SHA256": "6f57083bd9697fcf63d4c60e96479ae1c616919c8903016d706fe841a1a9cb8d"
+    "SHA256": "5ee81ef71da62d023fb830d8911f64bffaa99ef538a800bba286f53557590484"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/小提琴演奏.webp",
@@ -17917,7 +17929,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-原地踱步张望.json",
-    "SHA256": "253993f519d3a447821edc7ae4387ea0b79552838b3fa1e6d62c05a05c6be5c0"
+    "SHA256": "ffdc2ce90f9131898852b90c97014c7066c0b46332ed38cf6c4825bc7925d911"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-原地踱步张望.webp",
@@ -17925,7 +17937,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-忙碌点按.json",
-    "SHA256": "abffb94f487707153592121643c8be018a54c8b6875cc58c4d5ebfecacd9610b"
+    "SHA256": "5268fb8ff9b3aac136932a00cb4f6ab54c45a3e1c7f6c7982670c4b5e3e13ca4"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-忙碌点按.webp",
@@ -17933,7 +17945,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-思考冒泡.json",
-    "SHA256": "b23ee8831c58c35b991e9a1a26ebca80074144a61c42837bc7173739c67a89eb"
+    "SHA256": "02589816d6832c4173bde0ce8609c2923772031a6e9b04254cd0f852f7808eac"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-思考冒泡.webp",
@@ -17941,7 +17953,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-清点归档.json",
-    "SHA256": "f53818ade6fbedbb8e3525ba2e68865a72a0d2ebe61fd71459834fee8f1d96bf"
+    "SHA256": "b3a5c046590fe4b30f2997d71af3f778590d70408eded3a3d1406f451c55735e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-清点归档.webp",
@@ -17949,7 +17961,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-雀跃庆祝.json",
-    "SHA256": "1013b34aefac5ce1414742c4c1cb872d5e59aee8abd819635b526f60c75cd741"
+    "SHA256": "72c0398011e2ce2e17a1426bddc5ee08a9b43a9966b9625d197bd1a4b7d4d9e8"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/工作状态-雀跃庆祝.webp",
@@ -17957,7 +17969,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/待机呼吸休闲.json",
-    "SHA256": "6636877459e11b1a56ebc7d73bccf811a57594d2524a568077f343d620a8cac7"
+    "SHA256": "ea977db9ed3543c7fd8f1ddb363fc99296479e8aa357142cd9d91d8ced12e109"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/待机呼吸休闲.webp",
@@ -17965,7 +17977,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/悠闲哼歌.json",
-    "SHA256": "d9e05b4de8e5b893394711c6e56f68759cffe887a6abc419153594e4108e6b92"
+    "SHA256": "e43945d8ddfd8b0e0b414663e19e1c07309891d828d32a20519bc549e638862f"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/悠闲哼歌.webp",
@@ -17973,7 +17985,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/扑克魔术.json",
-    "SHA256": "d6ad3d3f7f75dd1e1aee39defa00e0032bc74605a6b6e294bf9e75dbf7e11413"
+    "SHA256": "816b9843758f6f3d717f6486ba1f60f5965163304c9bc8d3957ba2fa4077ed89"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/扑克魔术.webp",
@@ -17981,7 +17993,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/打瞌睡被惊醒.json",
-    "SHA256": "e813dc16fac36989a34cd6e13d8738d8c9c3b2cf360b98e574a7399c03a80d9f"
+    "SHA256": "cbf153a6c2fd531909c42f1944aac25121b72d90a45bc55ea3f57a398a763e1d"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/打瞌睡被惊醒.webp",
@@ -17989,7 +18001,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/抽陀螺.json",
-    "SHA256": "73931c65c65b606226f5fecbc99ab4d7e3435bfa3e591b6a4d3f30594d8a5557"
+    "SHA256": "2bee3cc075cd632d571fb98f1735b5ae7fbb69ae53f6c47f686171d0f961afd1"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/抽陀螺.webp",
@@ -17997,7 +18009,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/拆礼物.json",
-    "SHA256": "dc1413e53a1d2fc6a54b96976913094df44993c8a61227be46a8bea3f01e3212"
+    "SHA256": "5b59609a1651af32ef55cd720aae9d835242db3e2ba99ac860d633a97b251ac8"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/拆礼物.webp",
@@ -18005,7 +18017,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/插茱萸赏菊.json",
-    "SHA256": "c00bed446bf94c9c75acfaa50bab7d63cbba0bc01d79bdea0c834a755f94e09c"
+    "SHA256": "93863797e4e6f622d3edf77dfb30e4a5402446bf2cd393f6d090ee4b5fbb9360"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/插茱萸赏菊.webp",
@@ -18013,7 +18025,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/摇扇纳凉.json",
-    "SHA256": "5f6c10d9ac86d955e2a28cb570a3f866dc5bdfc71a3deaf8c160de9ba51a8454"
+    "SHA256": "020a2d044f26650f5e1a53d7c8bee905b370c6fe12686c5dc33e6fdcdf55b255"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/摇扇纳凉.webp",
@@ -18021,7 +18033,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/收红包.json",
-    "SHA256": "417ddb3f605ae64e90dd0cfb177793265717efbfcc7030bec09ae90c478aac08"
+    "SHA256": "84ab08ae8d7c3aa2246d20067fbb487005ea2a3316afb6d8fc1058de018ff8d4"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/收红包.webp",
@@ -18029,7 +18041,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放孔明灯.json",
-    "SHA256": "fea9ef79d80bbbd72618bab86d1ce9aa409f07b296cea0b11b7d45635d5d5a06"
+    "SHA256": "8dcd3386c94b1e741abeb06a68b1b3e174668149b9172278fe4a6eccf4c500d6"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放孔明灯.webp",
@@ -18037,7 +18049,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放孔明灯v2.json",
-    "SHA256": "05dc10042d73a3e633782bc0476489c00d3ecb7dc5cf0440dcf90e1b4a3147b7"
+    "SHA256": "ae2bebe7b4cc79f85c0be6f9e11c0f9ce0392fde954d737b705d801cf7429077"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放孔明灯v2.webp",
@@ -18045,7 +18057,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放河灯v2.json",
-    "SHA256": "ad89e9d9ec543df33906d210d127bd1479f6ad2ac7b5781e5ad14b331649b839"
+    "SHA256": "d783db60b0cc6b9f37608bf6f01e19101543043dedf2874e28875d7c94c23dd4"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放河灯v2.webp",
@@ -18053,7 +18065,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放河灯v3.json",
-    "SHA256": "f101617044153259e151e72b734822faef74c34ace2e28a30335fa1a9280cdc8"
+    "SHA256": "05a8436d28c76b3fc9142cb42c041d4d133a925efd41ed1b08fc6a9c00c914f1"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放河灯v3.webp",
@@ -18061,7 +18073,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放烟花.json",
-    "SHA256": "0ac93355faaf3f4ed92625448d3f9d317120fe726cfe6c48cc8afe8b6e4e72bf"
+    "SHA256": "fdc6d8360529da7fedf21fcaa5fb0ba87ba8fbbc3db589a3b779fb3a569baeb6"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放烟花.webp",
@@ -18069,7 +18081,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放风筝.json",
-    "SHA256": "84e3cb2969e0daa1321785b5a91a344ca26f13583c67cb93709943e7aa7d64b0"
+    "SHA256": "dc0aef499be0f94b643b1e5bdc3ad7611949b59f1ca495b66c369b05bfbf425a"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/放风筝.webp",
@@ -18077,7 +18089,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/整体换装试色.json",
-    "SHA256": "593757985f9139cc25193dc93138639a464e09913056822ad827d258b2826838"
+    "SHA256": "ed9a39038bcdd73bfce949cae878794a70bc7231ff1c4cd3b4552440446d47ac"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/整体换装试色.webp",
@@ -18085,7 +18097,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/星星精灵现世.json",
-    "SHA256": "7fbf3f7c09969473776b805c277e1d368bcda0fd83dee0beddffff5c1652a26a"
+    "SHA256": "46abf8b83581c8c90f56b78b5693459c84a5ecd760fd1cca0dc5e5d9c5b6d750"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/星星精灵现世.webp",
@@ -18093,7 +18105,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/是啊，吃什么.json",
-    "SHA256": "0316bacae697b29b5061c24362d392c9654d003623f590369e2af34c2772fa9e"
+    "SHA256": "5a67e466af5a97c6e3945a2612c430fe3cc8636f37e51cde2a0276c24b3056d5"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/是啊，吃什么.webp",
@@ -18101,7 +18113,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/晨间刷牙.json",
-    "SHA256": "8a1fb9b58038378155be067813cddc40bc7ad3fe45abfbaaca00fba1a3a60a0c"
+    "SHA256": "1164a74f2acff29439f1933f6613b1e3593a438bcbfd561e867a31b35d638723"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/晨间刷牙.webp",
@@ -18109,7 +18121,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/涮火锅.json",
-    "SHA256": "fcb68b37e7fdd3ab03e95c7a555cb4bf147a8dd042124c934505816dda3b0d9f"
+    "SHA256": "ad5df5fe8f3ae905485f96f5b4fef026b9ee6ec746333e9b745ae0d23c8c7c85"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/涮火锅.webp",
@@ -18117,7 +18129,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/深度思考碎碎念.json",
-    "SHA256": "b3326441a7e9b9300ca1a32a1c164b401609b43dd17f37a814c2237861ed0473"
+    "SHA256": "21040595f7e762970f78b230f9a5506792d4d44237f1de1ce79416edc287e0ef"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/深度思考碎碎念.webp",
@@ -18125,7 +18137,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-傲娇生气.json",
-    "SHA256": "da1968d19147c80b3119e03ab151b946b0250881fcdd1fb551bc827411d285c7"
+    "SHA256": "3ed81529b7daa11f7ff0aeb9e2efe8789cce101066b6b38b3e9366c2013ca5ad"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-傲娇生气.webp",
@@ -18133,7 +18145,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-元气挥手.json",
-    "SHA256": "aa117c1c21038a6074297edf648f9e5ca29291a858d124c089b5c7108f48be28"
+    "SHA256": "b40b06947f4dc9651dce03173a28a544c907b470ca0bae320ad10ad631439b0e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-元气挥手.webp",
@@ -18141,7 +18153,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-害羞惊讶.json",
-    "SHA256": "71585ad3a807bfcbdabcd170fdd140697c2d40d34001885c88ecfdaf61e3d668"
+    "SHA256": "4a2036f624354f99ec5bb2705b943595f88a2cb6074e4ff74de4a2d89ea1c53c"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-害羞惊讶.webp",
@@ -18149,7 +18161,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-开心跃动.json",
-    "SHA256": "5a427d133808be70f90cfd3e40ab9ad8dec7a8dd4ba61405784b4f55270df491"
+    "SHA256": "07a0b8530385615d18f238f096fb269fefd2c461a58bb42ea87f1d3efeae59bf"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/点击回应-开心跃动.webp",
@@ -18157,7 +18169,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/照镜子.json",
-    "SHA256": "86a8b771378a16185834aacf586b15a0be09d53296b7c23a98bba9f1e89257dc"
+    "SHA256": "67169bc036c048ad0efb008b664d158c4911011b7886b46d90960785e46dfc5e"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/照镜子.webp",
@@ -18165,7 +18177,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/猫耳娘屈膝礼仪.json",
-    "SHA256": "8a808a1417fa566442bae1ec6b0b5076a4a7459516d7b5d7f098856d786e2314"
+    "SHA256": "4fa87e6f4a091bfc7cab4d2c33ba293d79b5574d3ff4e8227e645dc2beef8351"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/猫耳娘屈膝礼仪.webp",
@@ -18173,7 +18185,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/玩水枪.json",
-    "SHA256": "c12c17c81ff44b85ad614a61a1c3b3cd26ee4e9422e532bc11e123d37f2d68f2"
+    "SHA256": "5926bc02f32eb0a15245910bccd20df9a63b8c29a115c68426610fe89693cff9"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/玩水枪.webp",
@@ -18181,7 +18193,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/玩游戏气急败坏.json",
-    "SHA256": "03092eab8c0d0dd10165a07334fb759a3eeb8afa380e57144014291835a85125"
+    "SHA256": "270522b973ff70ed6cab2efc7887fcdd2e8e8fbb15616c88394a5089504e96b1"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/玩游戏气急败坏.webp",
@@ -18189,7 +18201,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/用蓬松紫色猫尾拍打地面.json",
-    "SHA256": "700c82be116f769f072eb7ce34bfd9e913d51bc8bf10940215757769c5bb8fc8"
+    "SHA256": "d52e2cb3f095b72d6d10114b48d2d23babdb3568ffeb0ec113f9c6a99e22bf15"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/用蓬松紫色猫尾拍打地面.webp",
@@ -18197,7 +18209,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/碎碎念-发呆碎碎念.json",
-    "SHA256": "7f70d265f3c39dd8e3e7a5747a1d3b455839eb4a1018c3a53bb08f3010f17f4f"
+    "SHA256": "eeef4ed10eaeda42fc7ed232b675573aa1d38fa927f4281b9d02ba96b69acb38"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/碎碎念-发呆碎碎念.webp",
@@ -18205,7 +18217,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/碎碎念-对屏碎碎念.json",
-    "SHA256": "772ab20d61154ee2fe9420069a7b4a5f766a565fa39594f8ee22550814cd4cd1"
+    "SHA256": "9394025f4d7ce5b976da72db27c46fd658b1c5c4a2ba1a40c15106ae15217811"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/碎碎念-对屏碎碎念.webp",
@@ -18213,7 +18225,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/碎碎念-擦桌碎碎念.json",
-    "SHA256": "9dfe93da738476901b52e2b142b8703910d5ac0657e94b14b19d3726bb21acb8"
+    "SHA256": "74814e69595339452a306fc3e4f9450aad289d5e376369a55dd4b0d2beb35aef"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/碎碎念-擦桌碎碎念.webp",
@@ -18221,7 +18233,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/穿针乞巧.json",
-    "SHA256": "6262f3ba6b378595d9d2530d57bf694a8115238b58c6b08857e143cd05d2dc35"
+    "SHA256": "e267965e9c8ca0d885ab19cf142f1a67f4c14f16c725886f8d084089f5914396"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/穿针乞巧.webp",
@@ -18229,7 +18241,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/舞狮头.json",
-    "SHA256": "75fb3446e5266cb83ab82a06427590c0c21d3d7fc81c0ffa103ebab10c7f05cc"
+    "SHA256": "ba09e2b4617b04cfe1a1317d78704a18b654b67f2d79ef08ffa73c96ac445229"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/舞狮头.webp",
@@ -18237,7 +18249,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/荡秋千.json",
-    "SHA256": "2889796601ee9e83bb901444a3d93deab04a8fdd035794e9e90d40713382f049"
+    "SHA256": "24596789964d8c957762214aff6f554eaab79912d629ff0df7de9d07b40e5341"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/荡秋千.webp",
@@ -18245,7 +18257,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/萌化小幽灵.json",
-    "SHA256": "3ecca889355c72e5a777213be6a09457b61b42cfaef124cadb4024343e879385"
+    "SHA256": "793045f21d8b404f51a9e5695b6cd60cb43da854c3ed459c55e1cde991ee15ed"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/萌化小幽灵.webp",
@@ -18253,7 +18265,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/蝴蝶蜜蜂环绕头顶开花.json",
-    "SHA256": "b489226e26d32ae584c2b251f6a1e45774c3ae8e0d3d666c244d19727b836b4c"
+    "SHA256": "3921ecebcca6611350e5a76555a9d2d33dfb0a2e01f4d77d1ddb29e69304abbb"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/蝴蝶蜜蜂环绕头顶开花.webp",
@@ -18261,7 +18273,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/螃蟹走路.json",
-    "SHA256": "e74effdfca5d254dac2272a53844eab6a338bf4d28d45494088c98c715fa241a"
+    "SHA256": "984a0d675181a81af90a932e26191fcc79d9d75755c37aef636458cdba8bbb3b"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/螃蟹走路.webp",
@@ -18269,7 +18281,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/被吓一跳.json",
-    "SHA256": "ba59d8070f6b249a979ea12f9c9e2714a09f5f2577ce510e845cf6971de3e4bc"
+    "SHA256": "46ea6ce2c6ffd99123ac6855c6e35c71247b324d4058c8ef880b06f32c6a0f67"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/被吓一跳.webp",
@@ -18277,7 +18289,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/被落叶淹没.json",
-    "SHA256": "986ee2225753e7471a56f4c73fa4a189d1bc3f05b7894be2bea894d1b42a8a1b"
+    "SHA256": "5b8a7343981a63f34d4a76413b91b183c0dd614b15aa311ddf3d28f02477c225"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/被落叶淹没.webp",
@@ -18285,7 +18297,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/被鼠标拖拽悬空反馈.json",
-    "SHA256": "2d215af5704d7750edaf4d778df64833bf2abb1a152ee09b2479b8f72324a6cb"
+    "SHA256": "e15d848620800673d84a41772a7a115fb722ba8e41433b8e5587d6f5b35c9295"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/被鼠标拖拽悬空反馈.webp",
@@ -18293,7 +18305,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/装点圣诞树.json",
-    "SHA256": "840590b8d74ed1b5eb45c2356e47522aa494ed62d0c9c78e258bd3d291f12c17"
+    "SHA256": "8210c6e45a5d73f0b17064ce84cf410b6b1ecd1f839a8337d4c7f50f7509bdb3"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/装点圣诞树.webp",
@@ -18301,7 +18313,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/讨糖南瓜灯.json",
-    "SHA256": "b82a2b51fdabd759b467ebfd79e427cb5e7adb736715bbdfd6899c7f55218c10"
+    "SHA256": "abd2b430b033416d9058f654632f8f59800f6b3622e275fcfe10b2a79bd10448"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/讨糖南瓜灯.webp",
@@ -18309,7 +18321,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/超大伸懒腰.json",
-    "SHA256": "2003ab85ff8d159b998a485ed90836464a4d1a1fcd3466fa1b5a6d787819fe36"
+    "SHA256": "83820be304a5eb6c01f4b5f05421b057e241fca9943ad0102d95bd062c6b3a87"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/超大伸懒腰.webp",
@@ -18317,7 +18329,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/轻快摇摆舞.json",
-    "SHA256": "2ebff2677f92393fcad84244ccc2414233d989eb7952de20bc4ff9ffc85d1e85"
+    "SHA256": "6d95ba5dd49c98c9971ad2f1b966713f438181f32e717369336a35cd51b7a156"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/轻快摇摆舞.webp",
@@ -18325,7 +18337,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/轻快记录.json",
-    "SHA256": "323557cb83f3d81d5247382443a0febf3708df36046ecb8bc79692eedfc12c98"
+    "SHA256": "1dc08d16210f7b7a06bd0706543572531852f099d08c377673d1d12a34281c01"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/轻快记录.webp",
@@ -18333,7 +18345,7 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/骑木马.json",
-    "SHA256": "f6a2e8e947a7340b4d363872d3d107e03791a00b3e2a7a18ce3d84fb4fe26b7f"
+    "SHA256": "51a79dcac0d3a3385b9bd7a6294427fae0bac596543244f7898a17a552bcedbb"
   },
   {
     "路径": "桌宠/assets/gemini_actions/spritesheet/骑木马.webp",
@@ -18345,7 +18357,227 @@
   },
   {
     "路径": "桌宠/assets/gemini_actions/资源校验清单.json",
-    "SHA256": "31367155ef423fecf7e8be552ea8d34435df9e2bcb300ddee000e96f072dbfb5"
+    "SHA256": "26da2e2b038e6599f9e821da4d35c1d34cb1b40edb4605e6052c8e98ba048847"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/dialogue.zh-CN.json",
+    "SHA256": "0bc287b071c519269ebe4cc213af9470bfe84afeb4a7fc5655762f1c6235e33f"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_happy_0.webp",
+    "SHA256": "86efd9d5b91a20ccc7210fc5de71397d3dbdeb9230836f289a3d603eedbab085"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_happy_1.webp",
+    "SHA256": "dfbdcacaa7a85c7522096ce47c92fd023457a2480008c153ccd4e4f34463a4cb"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_shy_0.webp",
+    "SHA256": "1cac4bcaafaf3655ff6510fa40dd5112677807d6d0ef3372c97fc99f13f732a5"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_shy_1.webp",
+    "SHA256": "1aa36daeeb5fc296d25d82083b7317acbcbf1e4a3752b70950cca9637b6c8911"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_tickle_0.webp",
+    "SHA256": "2b4a470f7b32af26b41954308ec3cc83208f87fc9163315bb16398b94a8d5971"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_tickle_1.webp",
+    "SHA256": "25b26ec1e31c4ce9b3a6f75161b339b899bd0ef3c1b20bd9596b00acaa146ad5"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_tsundere_0.webp",
+    "SHA256": "a63b7abe907b08a93c3f46d0e4debd304e3a75c266554e7a05f87eb7d5cf1bf4"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_tsundere_1.webp",
+    "SHA256": "4b3a4cbd362b381e2fcb0ba21b5651b6425783e2a70ddd7d851be58a81fef70c"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_wave_0.webp",
+    "SHA256": "0624766470956375a9fee5905d3ec6ed9b237f842c9824f7ef56375c5fea3332"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/click_wave_1.webp",
+    "SHA256": "e9269f7b9bb2e8898d9129b7872db98c6985cb544383461870ec2a3971eccfa6"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/drag_0.webp",
+    "SHA256": "d8c59daebe838b7099d5f7aa59387f7c317b41400c63f0efda779f188a3a0468"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/drag_1.webp",
+    "SHA256": "ecbbf5c4be647447251ed83138553841ad46ffdcedbf64cb8b50bd59d6391175"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/eat_token_0.webp",
+    "SHA256": "8e77294bb60705a517991d4b3893bb6b28ec10462506d496f52934e44c59f886"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/eat_token_1.webp",
+    "SHA256": "78842b91e37f8ede7b6f2f0c422c447ca6198edf75c780ee103d68a23988f120"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/manifest.json",
+    "SHA256": "40ebcea584acaed7fac7ed1d517072268d9e84501beef7208805bf717d3f5596"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/move_step_0.webp",
+    "SHA256": "07d1380761a7dd67deb1d68799ae35d4f7e1f55f6405f1be36b74598e2027e4f"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/move_step_1.webp",
+    "SHA256": "e2e29e7e4aab1f4ed17588288e0dcfb449516b8e8a48996e3dcf74405f2cb807"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/turn_0.webp",
+    "SHA256": "7e779e99f8dd475d01400951145fcfad8c41ce32a381097c5bf3885ee05475dc"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/turn_1.webp",
+    "SHA256": "d18499b441b191aa74889da6a8360abb61a9991baadf61d7a8a68a705cb76aef"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_error_0.webp",
+    "SHA256": "c567b9197855bee1bd45c3b6ed96cc38813659fbeee22803ea1b5c165bc47bf3"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_error_1.webp",
+    "SHA256": "05f799dc7963b21bc566a3c186d2b07a4f6b8a8e6fffc7462964b807da9df69b"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_result_0.webp",
+    "SHA256": "dc5aebd13d56d768bcbe43063f4bad96979dd57c6e5810fa0eb37feb09517bce"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_result_1.webp",
+    "SHA256": "ddad4d52722d498bccdb0bfcfed80366a1abd1bfcecb85dc0c83316d2b3a8190"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_success_0.webp",
+    "SHA256": "113c25888355db1ccff831654b529bd56bd40b2d82b3e02480ca33a7a763c2ed"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_success_1.webp",
+    "SHA256": "55f2a72069db01b9ee3d30898763085475a5a813d57b420b5be4701e22d1166a"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_think_0.webp",
+    "SHA256": "8052824e62bedb4d2346f2236f854ed1eb94973838d792e62c99ad97817c14f7"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_think_1.webp",
+    "SHA256": "dd997785c480229739ba9f34d96bd3391be13e8074ae0529fc467dc2c10ef57d"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_tool_0.webp",
+    "SHA256": "ad452cd890340e9b3cccd1e64727018d446bcb829051b24c7c36e6eaf0de898e"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_tool_1.webp",
+    "SHA256": "d90ddf2e8f40a149bac507aa6caf00624ee1886897ee9ea4ebfad43f0f4ece11"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_wait_0.webp",
+    "SHA256": "2d6272f40f72af18038409ab631370327ebd20630dc8d952f54a66a004f149b7"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sheets/work_wait_1.webp",
+    "SHA256": "2e6fd0c894eb04e3e5cac4ad64bd873f69e78629450fc048bfe4b332e73fb167"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sounds/alert.wav",
+    "SHA256": "76a5198a492431d88e273d1367a3e5971db4947d20355491da2d33eeff52de1b"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sounds/bonk.wav",
+    "SHA256": "7b2a3e153e4f9fbd3ead2669c51b7327d92da05f0ec41b1f061233b8a9120642"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sounds/hiss.wav",
+    "SHA256": "42a95bba6aa51ac7bbb4affeecb1fde16e1f1eb327898257cfd6004690d48d65"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sounds/land.wav",
+    "SHA256": "fb2becea6777b83df022750d2f09dad70cac0c21fee4e43a10339893068cb930"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sounds/nom.wav",
+    "SHA256": "406d71c6122f1904198e83b8b63eac61c6c8945a5abf0999a4d53ba66716c289"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sounds/nya.wav",
+    "SHA256": "2a9e5daf551f288bd4db9df5470c768c2f2515203c93623a45e02ac2ddaee8b9"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/sounds/palm.wav",
+    "SHA256": "ec3acd2c41e9f6de8ac07236d58f04466609fd5ee8044674d93e4301fef0d79f"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/source_manifest.json",
+    "SHA256": "55803df1102b7f62705a7fe029a649e5261edb5024a36dfb0083edce4c240a34"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_fx/来源说明.md",
+    "SHA256": "d94830f694a265ec9103d55e79ac9d0a38697434236bc71c384f858c295d62b2"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_panel/dialogue-bank.js",
+    "SHA256": "4d1e7e9fab76b840e9db83893ab7fc79241ebeb4879ee653e4399677b59eb400"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_panel/i18n.js",
+    "SHA256": "b834ce2c78e3b6eeb02d1a70aa8f778a67cc0419c03fb1d668d0f775218ecaf2"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_panel/local_bridge.js",
+    "SHA256": "f90b7025a530407c5e740f31b7a1cc24d78db02da7e06ac4e7a4b7f1cb6a4f23"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_panel/pet-window.html",
+    "SHA256": "91e09dce077760afdfb3ded7824f066047cc2d9569fa834e3d21ae574649320f"
+  },
+  {
+    "路径": "桌宠/assets/hakimi_panel/来源说明.md",
+    "SHA256": "550f2a81bd9f3336ba0ca2894c23cccf3139ef7cb19b926a27d6db5cab7002b2"
+  },
+  {
+    "路径": "桌宠/assets/interaction_snacks/espresso.svg",
+    "SHA256": "831d58903aefd9d0f307b1051deae0fdf4854cfff81311d9fa79009c7b402e86"
+  },
+  {
+    "路径": "桌宠/assets/interaction_snacks/idea_candy.svg",
+    "SHA256": "e8edd5d49455c1666f78c9dcaf315860ee8311814612a8865c46acd19efa2dfa"
+  },
+  {
+    "路径": "桌宠/assets/interaction_snacks/marshmallow.svg",
+    "SHA256": "02cdf4b5d66d2f33bdd37047f7135de34da252ad017b58570a4b72fd5e89a377"
+  },
+  {
+    "路径": "桌宠/assets/interaction_snacks/matcha.svg",
+    "SHA256": "d5d2c9c3c8cbe6870b90ce963b99836916cc915de0ad68f0fda59747999271af"
+  },
+  {
+    "路径": "桌宠/assets/interaction_snacks/star_soda.svg",
+    "SHA256": "65e334a260bef1c815da74d345888ab1ea84360564e615cf2801147bac88b1af"
+  },
+  {
+    "路径": "桌宠/assets/interaction_snacks/token.svg",
+    "SHA256": "bc9cbcd83e9d326af78f5f398934404b3a952fd0c6b964be65b1729dac5134b0"
+  },
+  {
+    "路径": "桌宠/assets/interaction_snacks/高清素材说明.md",
+    "SHA256": "5cfaa545b0aaf0b41737b0d73de7f43f861749c26c49d44d17b5c7c6edb2d171"
+  },
+  {
+    "路径": "桌宠/assets/theme-check.svg",
+    "SHA256": "c508946ae3daa3a2d74b5b128f9401d428acbec911eb5b0749ccf50c59a2a853"
+  },
+  {
+    "路径": "桌宠/assets/停靠素材说明.md",
+    "SHA256": "d1e6bf399e66f2943e619adf175e1ea20c1e03465d12d05b6ce6471137855b40"
   },
   {
     "路径": "桌宠/atomic_json.py",
@@ -18353,31 +18585,31 @@
   },
   {
     "路径": "桌宠/brain/__init__.py",
-    "SHA256": "060e99dd8c3fc5f667d476203d7d51652bfbfe8c1017574bb9b1b0cf2a9b5f70"
+    "SHA256": "6eeae0b05d283ec5ab1ac71676967acbd83ea4991455a371f3b4e766c410589e"
   },
   {
     "路径": "桌宠/brain/context_memory.py",
-    "SHA256": "78119890c8529d30e54ab992670c884c4aafdb6bc0ad5563cc2c095daee414e1"
+    "SHA256": "bf08bf781c34e183d62e23e5246f199ca7b4c6fe86a3695957274ae12c4640d2"
   },
   {
     "路径": "桌宠/brain/gemini_client.py",
-    "SHA256": "9d0e4bd3d4ce25e8f9d044915cd66291fc521343b93feef2af8664f6c4754513"
+    "SHA256": "08b083f4d4e07546b40de8e9e5528c52c3d88b8d4e179ae7ee38b7d74f41e3b2"
   },
   {
     "路径": "桌宠/brain/prompts.py",
-    "SHA256": "cc57c2b8edc9cb7b88e80b15834dd62c1c852b608d14978de6744a5d5ade4100"
+    "SHA256": "8ca9f9d1cea1f904b070103ab488bfdb4d94d82c71c180f7c7ac489f54f4bfe5"
   },
   {
     "路径": "桌宠/brain/rate_limiter.py",
-    "SHA256": "e56daa35245925d2e7f3ec424d638a76a5b279a85be5c33f32568dc68c14ee8b"
+    "SHA256": "d387df5ee4650d5b66061179c7abb447eef40eb4a9ffd385288867c699ddaf9d"
   },
   {
     "路径": "桌宠/build_exe.bat",
-    "SHA256": "58e32e210a858f85191c58cf3cabf3d5c0c4561bafd860f9c7bf8a09826a0d86"
+    "SHA256": "f8a8a77b34d9c0843057ff6838656211a59292e84170e060df213e08c19384a8"
   },
   {
     "路径": "桌宠/build_mac.sh",
-    "SHA256": "514b6591dc45fd5d3e6b11b5377a4a8eaa3ba862fc2a90a63373b69b5dccf40c"
+    "SHA256": "91c2e8015e59f7faf195097eb66fbd262f4b0ac440bf3ef994e1a4e038e5ad8f"
   },
   {
     "路径": "桌宠/cloud_plugin/astrbot_plugin_desktop_link/_conf_schema.json",
@@ -18428,16 +18660,20 @@
     "SHA256": "8f53b680f7140742ea4861c74104b576fe687ac82feb6779443a25b133df9334"
   },
   {
+    "路径": "桌宠/codex_monitor.py",
+    "SHA256": "8bfb7c77bcf4cb6b9520e643f78a39aa0277b1b55c2d990bf144c8894bd99c0d"
+  },
+  {
     "路径": "桌宠/companion_config.py",
     "SHA256": "db4ae857cd34c9a3f0b355d0a8b1891db76934ef66978ea7f70116024dcc8f6b"
   },
   {
     "路径": "桌宠/companion_link.py",
-    "SHA256": "45b9343d1f884ebb2b1084257b4a0abc26fb2ffa8eb54841f9d55d0b83e80325"
+    "SHA256": "6d2cad765a418cb14faf79a804b70000c30cc7589cf144a5b69c6c702b832154"
   },
   {
     "路径": "桌宠/companion_main.py",
-    "SHA256": "fe26056b7e865a5bfa51c7665ad449d2d918e643c922ba462d0b329eaeae89e3"
+    "SHA256": "09dcd5baeeb8449469fd6dd5ebc023c2dfcea80e9de8ce5ffbd535f06aa95542"
   },
   {
     "路径": "桌宠/companion_models.py",
@@ -18449,19 +18685,19 @@
   },
   {
     "路径": "桌宠/config.example.json",
-    "SHA256": "8f49e5dbb7f0a69bae9bc4007ad088877913f426efc1775227d3b7189c411ce4"
+    "SHA256": "61ed107f3185a823a9871d53474767ebfeb0bdb10ff50dcebc5d8c2969e0fadd"
   },
   {
     "路径": "桌宠/config_manager.py",
-    "SHA256": "b5998ddcf5cbd93d5ebb2948d57b7baad6d7e63d90976ae26184af209f72b6d9"
+    "SHA256": "d8660e93c32c031b82a73d218be1c0bd3c28c936b853b47fbde933435291532a"
   },
   {
     "路径": "桌宠/debug_state.md",
-    "SHA256": "6f97ac1ab6a8facec2b80b35491ee9bb905c22354d024ca13da999561f8f55cf"
+    "SHA256": "f27a421f160073b2dac4141dbe187513b89a2e8a0a8505e1d10c17b421a2fcc7"
   },
   {
     "路径": "桌宠/demo_dynamic_main.py",
-    "SHA256": "c7e087495cee12c399356d5ed915be538fb63690ac42afd70a1b01d1dcbf75bc"
+    "SHA256": "93310d7cd5fd63a2f2eabd4f8e3fa0dbd4b03c549d27bf7e55de942eca39dd6b"
   },
   {
     "路径": "桌宠/desktop_bindings.py",
@@ -18505,7 +18741,7 @@
   },
   {
     "路径": "桌宠/desktop_remote.py",
-    "SHA256": "54324f735e99c7589a9735602ad1ab7881ba709f1dd3a90a00eff8b1d33f94a1"
+    "SHA256": "5070ed7494aabd6e67d8f69efe72e4628971b473fbb3f2d38fe87221aab85078"
   },
   {
     "路径": "桌宠/event_activity.py",
@@ -18513,7 +18749,7 @@
   },
   {
     "路径": "桌宠/event_config.py",
-    "SHA256": "3707579f0151aeed556ead2c25c511197db46144be9ebccabfdd83d6765f1438"
+    "SHA256": "aff00dc3927d34b98d95ed0d9d1233bd599eaccef91bbb68e15a821c299118d5"
   },
   {
     "路径": "桌宠/event_perception.py",
@@ -18521,11 +18757,87 @@
   },
   {
     "路径": "桌宠/event_policy.py",
-    "SHA256": "ef7671b4fd41095ddedfe94905ede2706271b02257e9530d45f9bbf5fc5f73c8"
+    "SHA256": "34356f41597f07171d8d68ce0ac3f46ac8c7c1308c221fccd70d195c6abb6725"
+  },
+  {
+    "路径": "桌宠/hakimi_accessories.py",
+    "SHA256": "91905655f7cd67b6e00e80e930e73a348b9a43225962b4f56aa43d4446da5058"
+  },
+  {
+    "路径": "桌宠/hakimi_config.py",
+    "SHA256": "3087b5fc91c9028cd6a0ea8dfcda21eba004a8286040f4ed16387c4a4f9cb1ac"
+  },
+  {
+    "路径": "桌宠/hakimi_context.py",
+    "SHA256": "9a0a646b71acde8c554ebe6f1abd9e08100b9b4c1ca5d8f46870ed84ed15a926"
+  },
+  {
+    "路径": "桌宠/hakimi_controls.py",
+    "SHA256": "6059ea4b506e3bfd8fbd14e7627f996ea3d2411b84ab38190ee55ca05518f4ba"
+  },
+  {
+    "路径": "桌宠/hakimi_drag.py",
+    "SHA256": "e60aef266d861cfcf713e6c58a2f3c52d3495f21cf0e9c5804b5f37b33ea4a63"
+  },
+  {
+    "路径": "桌宠/hakimi_dynamic.py",
+    "SHA256": "65b047d5e18980002f40775abb5669982ca71a5d7ceaebaab7f01afa2fb5684b"
+  },
+  {
+    "路径": "桌宠/hakimi_economy.py",
+    "SHA256": "3577dcf1d910fb54290192c1ef33ff27b5449232ceeb1ebda96543d81fe7a5c8"
+  },
+  {
+    "路径": "桌宠/hakimi_fx.py",
+    "SHA256": "282c4d7848d8a8b5406d4d2a1a9fc63f4165668cf659232ccd8f7b68bc2c2256"
+  },
+  {
+    "路径": "桌宠/hakimi_gestures.py",
+    "SHA256": "db17d537a206bf9d792981f25bc2840ef8b85910bef2dff0a9d765f9c70dcfcb"
+  },
+  {
+    "路径": "桌宠/hakimi_glass.py",
+    "SHA256": "8da9d8e9e8b03a11f80f798f2b5b86d7f1932cb35d7034fb72596423c4fa9789"
+  },
+  {
+    "路径": "桌宠/hakimi_interactions.py",
+    "SHA256": "d7f3e17de846c5e93d5c69fc4a272f4027e1153a899a4252ef192608b4628476"
+  },
+  {
+    "路径": "桌宠/hakimi_local.py",
+    "SHA256": "1fa11ca5ca0a09b2953bb0bca428c5043ed52c3993496f235e296be6e49dc8c9"
+  },
+  {
+    "路径": "桌宠/hakimi_panel_local.py",
+    "SHA256": "a755f89b30c25564c22d879530d55d4a239e1e59ad98daac35aa61a1951d4423"
+  },
+  {
+    "路径": "桌宠/hakimi_perch.py",
+    "SHA256": "9990abec85239532dae30e9d075a17375e0055523fa477e355173be1635523c8"
+  },
+  {
+    "路径": "桌宠/hakimi_runtime.py",
+    "SHA256": "b9c4f099e8f06cc9788188428f73e8689fc6087ac320115bd0aee68cb02df9f7"
+  },
+  {
+    "路径": "桌宠/hakimi_sound.py",
+    "SHA256": "7e7f050ae32d7d1d5da4ca2b959590dd4bf76d39e0da65f76c9be2459e8bba22"
+  },
+  {
+    "路径": "桌宠/hakimi_style.py",
+    "SHA256": "1a57262a1904353abb65cda5bb6386841e7dddb17dad356a69445466658cc656"
+  },
+  {
+    "路径": "桌宠/hakimi_transport.py",
+    "SHA256": "b168a1923b525ad62aa03e161b5d1cfcce2954df0ab332addf37ffee7f9ceea8"
+  },
+  {
+    "路径": "桌宠/hakimi_windows.py",
+    "SHA256": "80eaa4e9df2156d279c3678f671594e34484194275b0f5a148d57def124215a7"
   },
   {
     "路径": "桌宠/hotkey_config.py",
-    "SHA256": "fa91fd6999e6f2fa2ef99385264d54cbfdad0180efeb63a202f20a7b4c7d6c67"
+    "SHA256": "d235327d0d419cb9b5e6b18e58baf2a678b09876ea7700e9ed79bd4c19c1166c"
   },
   {
     "路径": "桌宠/live_voice/__init__.py",
@@ -18533,35 +18845,39 @@
   },
   {
     "路径": "桌宠/live_voice/audio.py",
-    "SHA256": "3d8439d5940d9fc2a7515cf90a591afa798de6c53ff7a9af65159f163b9a4271"
+    "SHA256": "a3198321fdf1061e152ef7c4f41b378e13f51b91e00493a186cbc091ea4677fc"
   },
   {
     "路径": "桌宠/live_voice/config.py",
-    "SHA256": "312d125f3b8cb8b167aac40ad1536e34657672ffde1aaf8a784d986200a38c70"
+    "SHA256": "16dabb8fcd01fd0c85eded35d18e7240d87de1b927ac25c47c140681e99152c2"
+  },
+  {
+    "路径": "桌宠/live_voice/pet_view.py",
+    "SHA256": "17a24893ba375117106c3fa1d56208db5f4d3b813f2c23741a4ecfcd9da7013e"
   },
   {
     "路径": "桌宠/live_voice/protocol.py",
-    "SHA256": "73e13807bb6bb57fea7501104b1b7ce66e9d62dc77cc186fd4d1322da687ad87"
+    "SHA256": "ce89391d101554f21d571148416cb06b673115d69a20e386ec411b7b93c14cbb"
   },
   {
     "路径": "桌宠/live_voice/runtime.py",
-    "SHA256": "704a41e48ead9cf5fedd8566b813266a9d4687314d55b24d3872138b73039c48"
+    "SHA256": "dd8ee1edc454ccc857f07997b2922a1f06305d080d409643b8a1246b3fe51e1b"
   },
   {
     "路径": "桌宠/live_voice/session.py",
-    "SHA256": "47793fa44a0d7ef5d432e3be395a527f60e7969aa9636d8c9688f7104bd87b37"
+    "SHA256": "462a60249152729c7412ae20d066115f2c27fdd0f238a180c13106639e0d000a"
   },
   {
     "路径": "桌宠/log_manager.py",
-    "SHA256": "a5b26e2ff606132d4f6399e2e27bfb6688069d49193bf5013773b9b0990e67b6"
+    "SHA256": "4e2332b823a292926d76c0148b14084edcff46c8a785ba22bc4427c518d62089"
   },
   {
     "路径": "桌宠/main.py",
-    "SHA256": "69a87692da5ae4db824fa4bd15d185321fbc870924d0742e39f58421027ab6d0"
+    "SHA256": "0dba050e63d6cbfb722ce08b908612a7752b397a1752dd416eaf51aa2dda5b06"
   },
   {
     "路径": "桌宠/main_dynamic.py",
-    "SHA256": "eb017dbea8a130ea94f471dff06b1e2d4ab3cc66e02ac675d93e6a60bdda09c4"
+    "SHA256": "963acb73a4fbca599e5e45eaa8fa0af1fa0472a6044d73b2dccac320705b3616"
   },
   {
     "路径": "桌宠/model_transport.py",
@@ -18577,27 +18893,43 @@
   },
   {
     "路径": "桌宠/original_runtime.py",
-    "SHA256": "c461f9fae92d472ddc96381068e73124b48aab3224fcb200dd2f30b7ff398239"
+    "SHA256": "06f3f1f79170319ba61b0a5a6fb7c21e5781fc6427ca0cfd1fde06c974b32ecf"
   },
   {
     "路径": "桌宠/perception/__init__.py",
-    "SHA256": "53562bb4894407819427a69a8c6ca697c1db1f6201685c662a40355ab6fba681"
+    "SHA256": "55fcd5f29af38afb4b84700c493831e950d5e0d9a99aa0b6875941c4970a428d"
   },
   {
     "路径": "桌宠/perception/hotkey_listener.py",
-    "SHA256": "db2462cb4f49935b86c423961477f09ed7a731b574508fe8c98ba7e1e3a486b2"
+    "SHA256": "cf5fea50281487bc57fbc581a8ba7a85f2da98b7ed649e92569dead4cf409fb7"
   },
   {
     "路径": "桌宠/perception/screen_capture.py",
-    "SHA256": "61c555e6ecc1a19ae982f984fecf30a038a2ba84fde97eee691bbc9ff48026de"
+    "SHA256": "f620207a624b2de1f47a07423fcae25b520de68fed8fe697eaed476cec25b5df"
   },
   {
     "路径": "桌宠/perception/tencent_asr.py",
-    "SHA256": "981e708ae65370cee888bb80bcca7536319363cbd1c8965765e1a033c90a9582"
+    "SHA256": "c6399a68f781af74c927a8519282e1ef123f6a1e1aca1b83803a03a34bc7ec6a"
   },
   {
     "路径": "桌宠/perception/window_tracker.py",
-    "SHA256": "b898c3e59ec813a807435a4027ae8d6db19c6a3d86e0911ba1596e7295021775"
+    "SHA256": "ff3ef3f0c926c1b270d9cce25e548cd365a930ea093c8fc7ffb8757cc6ed5be6"
+  },
+  {
+    "路径": "桌宠/peripheral_config.py",
+    "SHA256": "44c29c64b87370897202ce7ac4fede018f6ae7731fff0090800622309968e64b"
+  },
+  {
+    "路径": "桌宠/peripheral_devices.py",
+    "SHA256": "017a92232ee949d985ea6c57e04866b98ae61eff584dd9d9868e25f6afd5acf1"
+  },
+  {
+    "路径": "桌宠/peripheral_hid.py",
+    "SHA256": "edc2ffe013a5ca719a651e4d01a5e43770781962172eb45b968780a59617e1f8"
+  },
+  {
+    "路径": "桌宠/peripheral_runtime.py",
+    "SHA256": "27dd1a75973c3b75e3cb1598a34b67c510e609a77b6547d08db388643812e79e"
   },
   {
     "路径": "桌宠/pet_actions.py",
@@ -18605,7 +18937,7 @@
   },
   {
     "路径": "桌宠/pet_features/LICENSE-MIT.txt",
-    "SHA256": "a0bd72ed57d1fbf8e445ec50f00127b09478c6b0a0abd149c7309cd4e53b2bce"
+    "SHA256": "10c818931223fee5cd6bdc565e4ccd2c86dff748bfc486cb7710da52c6a9ecfe"
   },
   {
     "路径": "桌宠/pet_features/accounting.py",
@@ -18617,11 +18949,11 @@
   },
   {
     "路径": "桌宠/pet_features/backend.py",
-    "SHA256": "ffeb09702296cba5ef6e69ad877620cd8a16cf13b5c9daf7ab8bca5a46409a50"
+    "SHA256": "cb20e3791254110d72ab96654a50059a1b6dc6b02053fa35b2692e3938b662d6"
   },
   {
     "路径": "桌宠/pet_features/backend_extended.py",
-    "SHA256": "a9ae258c67f8e0618f65ab690decf352726872d2d94941b5091fbb905edd7fb9"
+    "SHA256": "56b97eadf2786968d687c449d842f87accd77f843e96ae6faefe5f426a8d7f8f"
   },
   {
     "路径": "桌宠/pet_features/backend_state.py",
@@ -18629,7 +18961,7 @@
   },
   {
     "路径": "桌宠/pet_features/balance_auto.py",
-    "SHA256": "bb683cd2a63009e426a4462b39e1bc22cdeee0419ca241957be9da66ad0cc647"
+    "SHA256": "5f6ba062435ed00dc4426a16b250b279503d370e7235adcaba5b878ff125838f"
   },
   {
     "路径": "桌宠/pet_features/config.py",
@@ -18645,7 +18977,7 @@
   },
   {
     "路径": "桌宠/pet_features/interaction.py",
-    "SHA256": "3797748e6276533b1f06991bf9bf8f5bf10ce76ba14255bfebddd4012c30b1c1"
+    "SHA256": "9069cfdbb431f038d96e93548f6bf3dce1ebf046af4d33b54c9cc9bcbbb4146f"
   },
   {
     "路径": "桌宠/pet_features/interaction_visual.py",
@@ -18673,11 +19005,11 @@
   },
   {
     "路径": "桌宠/pet_features/runtime.py",
-    "SHA256": "89b47f45cf3b1a6363bf680a425ad22cb2303f3566b0ed6807931c95ba1163bc"
+    "SHA256": "4d1ff663238760c138261df1f20511c03464fbcb21023a37392377795011e64f"
   },
   {
     "路径": "桌宠/pet_features/runtime_local.py",
-    "SHA256": "63dfe84f4b28acf6d3adea53cf7b38c037522b6819993e303a0e3d1064878fa7"
+    "SHA256": "419cc58cd9fc80808d99a1ab22ddba8e525773d946c0f25e50d44a78be2a7cf4"
   },
   {
     "路径": "桌宠/pet_features/system_features.py",
@@ -18689,7 +19021,7 @@
   },
   {
     "路径": "桌宠/pet_features/ui_schema.py",
-    "SHA256": "f3a598180fb1a9ba9eb68b9eb1c4225750706dafb1daddce87d2b096cfffe2d7"
+    "SHA256": "4793023f89071c469948bb2230ab5acc2442f17a77147cd2baaa9c65a84cfa9e"
   },
   {
     "路径": "桌宠/pet_features/usage.py",
@@ -18717,7 +19049,7 @@
   },
   {
     "路径": "桌宠/qa_menu.py",
-    "SHA256": "805f0fa099e43c516fc153bef8cc8a121e6cde6f6efa1b0982820cb083193563"
+    "SHA256": "b171a4bed6ccd4f8b999090f46a8e5379050d766b37d7b3389f5b383d9bf4381"
   },
   {
     "路径": "桌宠/qa_models.py",
@@ -18753,7 +19085,7 @@
   },
   {
     "路径": "桌宠/requirements.txt",
-    "SHA256": "dc0909963ea93c95b3817b0970582cc77eb87f285a661a21054b883454838878"
+    "SHA256": "575a6cc45f8c39a457e5808c974663eb5ccc2f12e68e2d341a2b9c03b4bda969"
   },
   {
     "路径": "桌宠/smart_audio.py",
@@ -18765,7 +19097,7 @@
   },
   {
     "路径": "桌宠/smart_models.py",
-    "SHA256": "4a91cbeef78fc8681b7263fecd88b253ea9b12ad290e4b0e6031f88e188f6199"
+    "SHA256": "6e9b449a9844cf2db7bde89e6fdd6a423fb92594d125455d4e4d43b66281da3e"
   },
   {
     "路径": "桌宠/smart_policy.py",
@@ -18773,7 +19105,7 @@
   },
   {
     "路径": "桌宠/smart_runtime.py",
-    "SHA256": "9ac5732fb79d1151245fdf242a32ca3831d630b095583bff2b03647582987ae3"
+    "SHA256": "b0774b56e8d4cd17f88dbe7e859fe9010987e51820ee03687983459111c1adf5"
   },
   {
     "路径": "桌宠/smart_windows.py",
@@ -18789,19 +19121,19 @@
   },
   {
     "路径": "桌宠/start_dynamic_pet.sh",
-    "SHA256": "3a457808f7bf6848b0d743376138a973fb8263630b57de89de25907bedd93af0"
+    "SHA256": "067a66b95cc3b2f19fd808688637634ed9253984531b1f72e962f9af716cedb8"
   },
   {
     "路径": "桌宠/start_pet.bat",
-    "SHA256": "5b56bc9370c530223826f8d5a8c6c769b20d0645eb8083d4e376ed429947015f"
+    "SHA256": "f3da3a764bd0d30b707cc24d6c91b2015b4fa747cbbe15be5533a2b9539fce42"
   },
   {
     "路径": "桌宠/start_pet.sh",
-    "SHA256": "59106704d547efefb1857c66909eec7f79056ba6f95fcbb25024896a93b9b494"
+    "SHA256": "596577a447af02b9ec13b9b41f4eb7c0ef03f9b0cd14cf3f72457988bd4b8014"
   },
   {
     "路径": "桌宠/start_pet_silent.vbs",
-    "SHA256": "3ec150ac4cf888a1cbe0fb8b5e5b34cd34386020addf54eac6e820e3acd6a419"
+    "SHA256": "667c88994fa657f3ea8227a0e239a894e040e114346e48f52d6613dcc3183ba0"
   },
   {
     "路径": "桌宠/tests/test_action_settings.py",
@@ -18809,11 +19141,15 @@
   },
   {
     "路径": "桌宠/tests/test_bubble_passthrough.py",
-    "SHA256": "132e7b1901feb7a4d00171c42fe36159a1b16188af887b867ef4fc77cbd1ad91"
+    "SHA256": "87ae8d873403c404b7effe8b803ac4bbd89390a2164023b48c806c14cebec3cf"
   },
   {
     "路径": "桌宠/tests/test_cloud_records.py",
     "SHA256": "b9584c53a7d5f5d64bce78665ca47cb22f5e98e496df4b7b6735d7995a5e8009"
+  },
+  {
+    "路径": "桌宠/tests/test_codex_monitor.py",
+    "SHA256": "63f2aa7dd3c7a379ca794bef2a4b5ae176f44da517d2744910a58b3d007f525e"
   },
   {
     "路径": "桌宠/tests/test_companion_capture.py",
@@ -18856,6 +19192,10 @@
     "SHA256": "ff4f8d30425c01191b8f3274926fb63226b3a4177201e2dc2dfaa44de77088b0"
   },
   {
+    "路径": "桌宠/tests/test_deploy_file_copy.py",
+    "SHA256": "519c87b65c96569e40a4a5398b53f9b231e05d00376a48071b9c83a425a4a5c3"
+  },
+  {
     "路径": "桌宠/tests/test_deployment_bundle.py",
     "SHA256": "c991cd54815b87a958b583a3a4ac045074dc013571f462974c16b47fe574e486"
   },
@@ -18865,7 +19205,7 @@
   },
   {
     "路径": "桌宠/tests/test_desktop_control_entries.py",
-    "SHA256": "42e2de89d29417fe4fdd3822a881c6f91b48e00f35424cbb1f01c7ac17cda64b"
+    "SHA256": "b955552accb4af447342cb53fe9b90a5c80060c4834bea3bc2f367a47e72df58"
   },
   {
     "路径": "桌宠/tests/test_desktop_control_planner.py",
@@ -18908,6 +19248,10 @@
     "SHA256": "6aed178b2047f105a5993612db0925c1c9b45da270a55904dfe1b28aa80502d3"
   },
   {
+    "路径": "桌宠/tests/test_dual_ide.py",
+    "SHA256": "aae1ff07170ac11376af81bfd2e24558c79fd32b4ec2df7fc81c299472d5f4f3"
+  },
+  {
     "路径": "桌宠/tests/test_dynamic_actions.py",
     "SHA256": "d3ec5bb8cbcb6620ec2babe27b3ba305ca2de96cde615aca9add7184e5056c9a"
   },
@@ -18917,7 +19261,7 @@
   },
   {
     "路径": "桌宠/tests/test_dynamic_interactions.py",
-    "SHA256": "a83a8e10cb78108fd56c7b12e2272fe41875440454390b698c892a1085cb12b3"
+    "SHA256": "c4f9a3f676ce88c30f0190ec32e97c0bd08f67d43132c6cb050517fa168b3659"
   },
   {
     "路径": "桌宠/tests/test_event_activity.py",
@@ -18925,7 +19269,7 @@
   },
   {
     "路径": "桌宠/tests/test_event_config.py",
-    "SHA256": "90eb59eca92c45a6e4b969fbf7eeaa9d12e7b22de4bfdecb2bf644ff9e822e86"
+    "SHA256": "5d0789554dbf4a805dc137f915541dae2306867ce3811c78ef86dfc64af884f4"
   },
   {
     "路径": "桌宠/tests/test_event_perception.py",
@@ -18933,7 +19277,7 @@
   },
   {
     "路径": "桌宠/tests/test_event_policy.py",
-    "SHA256": "15094b4e8a295e674f241c037d264a7a77b2f36b5829c82b04f2c08e94cacbcc"
+    "SHA256": "86e6258e53f71b67fa66634339cbcda12e75056d5e1ab61f9d83198b79983052"
   },
   {
     "路径": "桌宠/tests/test_event_runtime.py",
@@ -18941,7 +19285,7 @@
   },
   {
     "路径": "桌宠/tests/test_event_settings.py",
-    "SHA256": "a688daf13eb3434729e204b39ada07728c3bbd86d1e0ed0fa6ed305eebe503d5"
+    "SHA256": "1c8b04fa04d25b84959de299806df89731bbb98055cfeb3826d4d05fc6d7aac1"
   },
   {
     "路径": "桌宠/tests/test_external_desktop_motion.py",
@@ -18957,11 +19301,11 @@
   },
   {
     "路径": "桌宠/tests/test_features_balance_auto.py",
-    "SHA256": "61458379b2feb3dc70b1e74b6895c696376c64f78e407433afc4b3d4ec3b2d4f"
+    "SHA256": "f22154ec35999044ba6b461730bdb3525abe8470a74b41e3b57f592469d1a2e9"
   },
   {
     "路径": "桌宠/tests/test_features_balance_runtime.py",
-    "SHA256": "752c7cbda5ce5863e7c1b3ba5e84abeb39a495c8e90094dd9f8884c15f143035"
+    "SHA256": "abc25dd15d18a3053d75633223867aee2b35d3b398b79eb00f0dbdd5677a9a6e"
   },
   {
     "路径": "桌宠/tests/test_features_config.py",
@@ -19001,7 +19345,7 @@
   },
   {
     "路径": "桌宠/tests/test_features_runtime.py",
-    "SHA256": "e66b176e8110aadf8289a6296c796f711a8b5b852151d105cf8b0633cb38d0f5"
+    "SHA256": "e38e2e90efe191a8226c46bacddec0b0be225b253bde064e1d15f93c2621d50f"
   },
   {
     "路径": "桌宠/tests/test_features_settings.py",
@@ -19018,6 +19362,102 @@
   {
     "路径": "桌宠/tests/test_features_weather.py",
     "SHA256": "e56ee97243da735f287c4ba6d68bd3ba057881dbd9f2cd024627b9b8d99439be"
+  },
+  {
+    "路径": "桌宠/tests/test_feed_chat_regression.py",
+    "SHA256": "dec135365ab86f23b6465fc173fab94d2104da7258bf83e78bf001204c789119"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_bubble_capsule.py",
+    "SHA256": "e25e42c7e023c1a0a1172b0a0f21e41f9458021ef956741957a77cf46d650b24"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_compact.py",
+    "SHA256": "947c76b9c8d685076a182096c202e6ce1eb692fe66b5f55ea3f8bac4a1c00e7d"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_docking.py",
+    "SHA256": "5de143f269087b046964be3ab52ebfe9f5c1f6432b83e0c5b5539ab25fea8dd8"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_drag.py",
+    "SHA256": "e8d1901248470d34e3fa9db5e4007f80c6eae78d6c198f6967b50ab5b32103a5"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_dynamic.py",
+    "SHA256": "767ad14fa2def7cdde4a2c26b1c048d8e15c1ce79fa95723eb06ce41d35fac04"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_economy.py",
+    "SHA256": "5fb5703a7d9112930e3157e393fd6e5c21bbec384facd559eb40dcd498aa64af"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_fx.py",
+    "SHA256": "ccc627cf150fd2a0474c6128af20aeb7b55ab9ad3e0b5b7c893d4bebcba38f37"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_gestures.py",
+    "SHA256": "6c2a33f76b52806bd2fa8c2b9445508f34d42bbdaa37283886458afb179ffa95"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_glass.py",
+    "SHA256": "19c1cbc10295ab314bbb37f5e1951e974f664836874128eac8e2b0a7285c0f39"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_hover_layout.py",
+    "SHA256": "e4da00115ea1b618b093bb29e7122e2a67637e3b9008e73afac016800ef98c17"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_input_regression.py",
+    "SHA256": "53017988419bf81c4d79c3d60ad609864aa5f6c08ec7d9a120c6a95d9c856933"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_interactions.py",
+    "SHA256": "2b38e5e330b1ee8f425f841c127f8bc72d95e02fe8343e4433d1951fb87c45aa"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_local_runtime.py",
+    "SHA256": "4de61668df64cd8353dacf475e02d99f15a0e2d5f1b7782c2425158f2f426b3e"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_offline.py",
+    "SHA256": "eb18b75eb56f2ee5eb7c541bc00a2ff7fd93b6988e6ee462d17d7037529b85bd"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_panel.py",
+    "SHA256": "8cf464a909401b39194e9ed28179dad33aa55210cff48ef4807b3963b9df19d3"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_panel_local.py",
+    "SHA256": "f8d566e9c4242015e7de57f536444fc4f4f1aac24ad29c30d9f64ea1c0112cd0"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_perch.py",
+    "SHA256": "9c5ae4432a4fe255b5648c2e03f9d02e6656be3e9b1d29679cfde95ab540a4b8"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_perch_render_regression.py",
+    "SHA256": "9d6d6a898d832261103bb16306d26c7af42ca87e8c28e5ac2d54edf08bc06c5d"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_runtime.py",
+    "SHA256": "91505d4f471961ee943767d8b3ee93ce1ef733c095e21d1b653b44688272da4a"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_sound.py",
+    "SHA256": "9443e9228f7377a5f6095ffc2b9e962a2b58fb3bdaafd45eae2250b82ed0f2a9"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_theater.py",
+    "SHA256": "a66ccacabeed2e38d436510760cd8839fdd87e46cc864c59287d8cc8443a9687"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_transport.py",
+    "SHA256": "bcfb80e1242553442a319314991ebcb5629bea8a34a03d81374430e8eb7e827f"
+  },
+  {
+    "路径": "桌宠/tests/test_hakimi_windows.py",
+    "SHA256": "8b5b3a8ada80831813c46d76b19a30a0d0db8514a44115b5088b2de90b699473"
   },
   {
     "路径": "桌宠/tests/test_interaction_daily_cloud.py",
@@ -19045,23 +19485,27 @@
   },
   {
     "路径": "桌宠/tests/test_live_voice_audio.py",
-    "SHA256": "37a39fd41bfd923faad4ecf5cbb9a3d3202339925dceeb2a3f5da9e515e13134"
+    "SHA256": "e10e597ba021d7d80eaf8990d6a183f630d0f5d5b7a618be76ba21520162bd9d"
+  },
+  {
+    "路径": "桌宠/tests/test_live_voice_pet.py",
+    "SHA256": "7f4937a50385afcf95b6146fe7eafc53fb851023ee57f97b78b8bbaa8f959854"
   },
   {
     "路径": "桌宠/tests/test_live_voice_protocol.py",
-    "SHA256": "ab595e056ddf81381837a1db4cb2a40ddc4c46a3eb432900d8a351b065666fb5"
+    "SHA256": "4c0b1c64da9f6889d108f106164ea10885007ede5a07887735aea02589ca8118"
   },
   {
     "路径": "桌宠/tests/test_live_voice_runtime.py",
-    "SHA256": "dd6edd9b067cd85aa6ef5c6cdfaf788943266ff8cb6693e438832f8249a9a516"
+    "SHA256": "1786373321d547b2baab9e69589874b4ffce49869b91b958ccae47caaaea2805"
   },
   {
     "路径": "桌宠/tests/test_live_voice_session.py",
-    "SHA256": "575f960e6139cdc2b1e0a4cd355499dd128802884ff6774a61cc7df3eb4e55f3"
+    "SHA256": "639be4faa096cce109ffa015dba4c828fc6572e3f48cb009c9fd94651dd0032e"
   },
   {
     "路径": "桌宠/tests/test_live_voice_ui.py",
-    "SHA256": "640bd779c6f108e38e2699f9fe74976a697a7b2bba8ffe4b4e6569de7d45ca57"
+    "SHA256": "82be4e98fe6a4ff15b98a311669ebb179702fe105b180d170c4efb48e34cd5ea"
   },
   {
     "路径": "桌宠/tests/test_model_entrypoints_timeout.py",
@@ -19101,7 +19545,7 @@
   },
   {
     "路径": "桌宠/tests/test_original_extension.py",
-    "SHA256": "24328c8662c1a6e6fb323ca97a7fa1c81270bb3c4979df8e5267b510f4d5ae86"
+    "SHA256": "0fdd4c400d573725bc836ec8410ad961bd5fe981e1407e5dc545620b4f0a5adc"
   },
   {
     "路径": "桌宠/tests/test_original_shutdown.py",
@@ -19116,12 +19560,40 @@
     "SHA256": "3adcb7e92012bdfaaacaceba3eb95d4037c68cac9e4df94810715f80774cfe09"
   },
   {
+    "路径": "桌宠/tests/test_peripheral_devices.py",
+    "SHA256": "1cb197e16bd3bed40a7c1d3c4b417e4376d6971eaaffaab26e87b6be0136073c"
+  },
+  {
+    "路径": "桌宠/tests/test_peripheral_policy.py",
+    "SHA256": "350ff82efbbb907243fb00f53c2bb8adc72be2fd564f0eab4f0bc794a1b909ad"
+  },
+  {
+    "路径": "桌宠/tests/test_peripheral_runtime.py",
+    "SHA256": "a01fc23d6c7c3075bc9fe9c9bac87bea579398fdde9907458e32c628be44b0ea"
+  },
+  {
     "路径": "桌宠/tests/test_pet_actions.py",
-    "SHA256": "092008bdce9ed3f231ffbd0743d9d8db2b96cd2714873488915765c9869786fd"
+    "SHA256": "6a2d68075c127ef160d1ac95a5a72193556945f0a17e4486c13561818aeb7b4b"
+  },
+  {
+    "路径": "桌宠/tests/test_pet_artwork.py",
+    "SHA256": "9decfbd25619c8e996bdf0fedb49ee7932adca6411801091946c68583a7aee0b"
   },
   {
     "路径": "桌宠/tests/test_pet_interaction.py",
     "SHA256": "1cb126555afc77cf215fa5505463279aa64c7c3b54fe3ab435595e2a61896434"
+  },
+  {
+    "路径": "桌宠/tests/test_pet_play.py",
+    "SHA256": "3cf8b611529ef7ae5504f9473dec2dce80241b271f8a5ba71f059801d0dd1696"
+  },
+  {
+    "路径": "桌宠/tests/test_pet_play_source.py",
+    "SHA256": "5615bbcb1842178888ba0ddd2996cb628f225cd0273325af261782b4bb722dd0"
+  },
+  {
+    "路径": "桌宠/tests/test_pet_play_wiring_review.py",
+    "SHA256": "16f739fc28acfd20e8c28d8e38485deb50ffbda378f4c18c4f702c8fdfc38a07"
   },
   {
     "路径": "桌宠/tests/test_qa_backend_integration.py",
@@ -19216,6 +19688,10 @@
     "SHA256": "7db947147ecd43b83eefcf829129551bf2ffc238a46693a12ef781ab89416aa4"
   },
   {
+    "路径": "桌宠/tests/test_qa_resize.py",
+    "SHA256": "eda99c6e0958ef84e3f66ebd424311ce0c8d8cbe724fcc5b4ac4333f338d9f9f"
+  },
+  {
     "路径": "桌宠/tests/test_qa_selection.py",
     "SHA256": "2535ef22cb03345fb894fab43d83bf73b089c3050134103b633f330ebbbeb1ee"
   },
@@ -19241,11 +19717,11 @@
   },
   {
     "路径": "桌宠/tests/test_request_thinking.py",
-    "SHA256": "c3c64ec0914e2fb3e4c1786e08fdea180f8bb24d50b419a61e68e3d6630f9f8e"
+    "SHA256": "6a48d3991e57ee2a79bea7b3684c4c68170f0b2a2f6cde51fe85965f95ef754c"
   },
   {
     "路径": "桌宠/tests/test_settings_layout.py",
-    "SHA256": "89daa402ae76843404e3548633508c55a593285516b4ced622f7bd9ef7b89eff"
+    "SHA256": "54b52d3f143fdc64a2209f84d9d5b8fbb95ee673333d19b1f1182b8847f30016"
   },
   {
     "路径": "桌宠/tests/test_settings_save_failure.py",
@@ -19261,11 +19737,11 @@
   },
   {
     "路径": "桌宠/tests/test_smart_entrypoints.py",
-    "SHA256": "ac5b76f388c94421b6d6fd2e0ce03865ca0e7fd25ee92573a313e5218dc8005c"
+    "SHA256": "03acb45ffbc5435e45b82d9d84192685f22ddc032a462535e131519d68dc8564"
   },
   {
     "路径": "桌宠/tests/test_smart_models.py",
-    "SHA256": "20b1b5143af8c4e7e6eb2d2eae7f3c2f6762d404baecdef43dc04912b9cf427a"
+    "SHA256": "77ff01c13eee3e8b4dfe4f9363778773d7222ce82ae5dd71aa90ca62447e1c00"
   },
   {
     "路径": "桌宠/tests/test_smart_policy.py",
@@ -19273,7 +19749,7 @@
   },
   {
     "路径": "桌宠/tests/test_smart_runtime.py",
-    "SHA256": "d2b79ea18a42c6159c3312e67d38f097d83c37dcce9fe4051f295f1edf5c203f"
+    "SHA256": "0ce653d731966496268f99cbbe3b8d1283ac686ea25d090bd4da3fe6ae99fa73"
   },
   {
     "路径": "桌宠/tests/test_smart_settings.py",
@@ -19309,23 +19785,27 @@
   },
   {
     "路径": "桌宠/tts/__init__.py",
-    "SHA256": "c5ddb0cfeab9f098a52825a49075b9397569db9dcd0c10acaa06fddaa16c4eef"
+    "SHA256": "f719377dce1fb06fc9116c5c0a3650907af6b0541b92f86d3ee99ab70828f556"
   },
   {
     "路径": "桌宠/tts/edge_speaker.py",
-    "SHA256": "d5ea22013511b6cf5285065ceedeabcd2265ede2e56d53ec40c532ee16fd1aec"
+    "SHA256": "1e5b63af0490cdc623951e7e8012ce079e3b138b5d257d30d5d5b612690ca1e7"
   },
   {
     "路径": "桌宠/ui/__init__.py",
-    "SHA256": "f9030fe26844eed86253d67a0fc617cffe306d8bbbd626a1847893b3abffec8e"
+    "SHA256": "30ef6f224ec9fb3596106862ed6da1e3bd5bd58037c15f409dc04aedeb684de3"
   },
   {
     "路径": "桌宠/ui/action_settings.py",
     "SHA256": "56defd798cd55c6a6a1c62c1707049ef06bc022ff2e9d86ab338969d0495216a"
   },
   {
+    "路径": "桌宠/ui/action_wheel.py",
+    "SHA256": "53bffb5ef504d5af79dc5d8eeac373e4435bea018d5817fcbc07979d0d8fad5a"
+  },
+  {
     "路径": "桌宠/ui/bubble_widget.py",
-    "SHA256": "753849c55c0ef2ac9e79a01f66323e0cad97b0b8c31208842fcfc7d64d2edb43"
+    "SHA256": "e644b7dfa00215c57c653dad3e48a375fd158e934b243f445bfe10cb92502435"
   },
   {
     "路径": "桌宠/ui/companion_settings.py",
@@ -19337,15 +19817,15 @@
   },
   {
     "路径": "桌宠/ui/dynamic_bubble_widget.py",
-    "SHA256": "b7e3f90a0def14dd13e22c6451763136bee269f17485846d1e14c176c82ac118"
+    "SHA256": "4e787c156f86eb2c4102efff7a7bb1c6ea61c4fce5fd71307c71aaa6ede322b4"
   },
   {
     "路径": "桌宠/ui/dynamic_pet_widget.py",
-    "SHA256": "2ac82e5bac11f58951778bbf24d0c026e0813e185dc0672039a304b584ff3656"
+    "SHA256": "eaf8e0fa84755bd55bb5c2d9071818eba5f6eca39e7a4c9d4784f43f70b86f53"
   },
   {
     "路径": "桌宠/ui/event_settings.py",
-    "SHA256": "bb6327681a5aa908d676daa46dc00f6a16334d8c1aaed4a95872d839b3bb7e26"
+    "SHA256": "c357d3f7aaa0cb9c10efc5e297fddc72bd151a528f71de29f66e291ed6c6d3cf"
   },
   {
     "路径": "桌宠/ui/features_rules.py",
@@ -19356,28 +19836,60 @@
     "SHA256": "e53d71e0f9a11781d2bddb66b1f2c75b128f90013a1cf4d31d65d27d115ab947"
   },
   {
+    "路径": "桌宠/ui/hakimi_bubble.py",
+    "SHA256": "189db3d74c70601fa96a2a0b5f31f422567b4663324187c893acae06c99e1b25"
+  },
+  {
+    "路径": "桌宠/ui/hakimi_panel.py",
+    "SHA256": "ad6a70a3d2c24391ccf841a353c6a9c4ec3b1dd904cd11d5ca10b797c909d35e"
+  },
+  {
+    "路径": "桌宠/ui/hakimi_settings.py",
+    "SHA256": "a49c9b2ba18542b7d3a8b0eb86d675d19a1d1ea18a622c69f6de001bbccb9305"
+  },
+  {
     "路径": "桌宠/ui/hotkey_settings.py",
     "SHA256": "9ff92c5450912b0e31f731be47f49205d28b03ef409f40535b35f3ecb7279473"
   },
   {
     "路径": "桌宠/ui/img_utils.py",
-    "SHA256": "6614b7398733511d3a6df1d824957ca9522494014350a8e68774ae2d586ca006"
+    "SHA256": "f26ae56efcbf1e25c2f7a330678751141414f2cbc7d60ce4d7247969e8e956f4"
   },
   {
     "路径": "桌宠/ui/interaction_dialog.py",
-    "SHA256": "d588f851b76f228ef365f7736dcf1334022dfc02e1dd3ed63a04281c28e986ad"
+    "SHA256": "28370e18ddb28a10c8e19cbc78446eeb4163c9fb946d5e92bd9307da38d3ee13"
   },
   {
     "路径": "桌宠/ui/live_voice.py",
-    "SHA256": "6d2ca73c3d81d5df38d03cc9926cf77f842fb97e93dcb330c39db774dbaff05c"
+    "SHA256": "e2e76e90ee7a42c2900b38d5f3863fe55e750ddca9cb65b344db6ac41bae58f5"
   },
   {
     "路径": "桌宠/ui/original_settings.py",
-    "SHA256": "7c92e53c13abed10a3a199724a2f1eaece6eeddef8e15be1639fbd4db7e10519"
+    "SHA256": "6e0cb39c7038e42269154fe01b678ffc9dc667ecaa011cfd825c14686b6afd3a"
+  },
+  {
+    "路径": "桌宠/ui/peripheral_settings.py",
+    "SHA256": "e6365bf35f46bac270474c4370c2e0adb9a184a57ec7e7e749602063c6f51229"
+  },
+  {
+    "路径": "桌宠/ui/pet_artwork.py",
+    "SHA256": "9a8311be381e7249075c8dffa16584cae2b2f4e8760324df46064d77c5c1b2b8"
+  },
+  {
+    "路径": "桌宠/ui/pet_effects.py",
+    "SHA256": "0c8441fb7223a183342250ed3037985b371a6be8d932b2c18d5e48ffb8fad978"
+  },
+  {
+    "路径": "桌宠/ui/pet_layout.py",
+    "SHA256": "887f25b09a15493657f37962076bea226107735d10a376915ea4f092c4fe5001"
+  },
+  {
+    "路径": "桌宠/ui/pet_play.py",
+    "SHA256": "85c123c799219c29050b1e43477c3ed06271f574a956299847461f148894af46"
   },
   {
     "路径": "桌宠/ui/pet_widget.py",
-    "SHA256": "f224b66593054d961fd6ffb36e47b20ffe03c690342d4dc455f62bec8b0327a0"
+    "SHA256": "e2d61b04fc3c37b49fcdd5e92b7d145dbecb628fc2167074ad6a94618267db84"
   },
   {
     "路径": "桌宠/ui/qa_context_settings.py",
@@ -19389,11 +19901,11 @@
   },
   {
     "路径": "桌宠/ui/qa_renderer.py",
-    "SHA256": "816aadb0e0ad6d066f8e75a6084734bb414caa435959ba80427ea96a41bee37d"
+    "SHA256": "f95ac419c4dcf68c7bc6b43170896a9c05100d80a5fb036853de0ca7b75a284f"
   },
   {
     "路径": "桌宠/ui/qa_window.py",
-    "SHA256": "23503496964bbf6c927ec7dfb621504abffbbef2040c64f4afe20233883e8e09"
+    "SHA256": "4b64a862587180904d5efae683fa2eca5f975b4cd79e1a3eaeb6fa2065669a7e"
   },
   {
     "路径": "桌宠/ui/region_selector.py",
@@ -19401,11 +19913,11 @@
   },
   {
     "路径": "桌宠/ui/settings_window.py",
-    "SHA256": "913a02e861cf7e3bbe76bda92e61fdb295be926d12f6841678d07ee30bf6ff46"
+    "SHA256": "082eda5d7745b01faa7a93d18f2dbafc6d6bb2f0b189b73dce839d7f3b75cef3"
   },
   {
     "路径": "桌宠/ui/smart_settings.py",
-    "SHA256": "d8d2bce6bcc2de61f209ce579b9407f5e10c6202a3dd9d6563450c76c5124600"
+    "SHA256": "4f11cf34d1dfb097d288b6c56a3820f9166c578a317fa27ef870a3ed8a3e9602"
   },
   {
     "路径": "桌宠/ui/speech_settings.py",
@@ -19413,19 +19925,23 @@
   },
   {
     "路径": "桌宠/ui/tray_icon.py",
-    "SHA256": "ad082a34de746a7b58d3dda19c749325f5b800e6036c7b016bfc176f9f6eaf46"
+    "SHA256": "a3709c8e0e126c008587ae7e8dc954808cf43b00557efdfc93068430a4cafa5e"
   },
   {
     "路径": "桌宠/ui/update_dialog.py",
-    "SHA256": "4d3197c1eccef2cddf1cb303816046417748e42a7eb3a159c87f8a73c410924b"
+    "SHA256": "75a1457f7df9d9ec6e1691ff44194dea330a91040e5354b95a7ea340c3e5e88f"
   },
   {
     "路径": "桌宠/update_checker.py",
-    "SHA256": "ca7db11c6b1b3b71d552b48cc553b2bd5469050fa80074c65c415fa5f3cd1d42"
+    "SHA256": "093285ca9e7fada26d9e2ce63246455d2c74afa1981b613399ab3d1c60eed98f"
   },
   {
     "路径": "桌宠/version.py",
-    "SHA256": "ddfaa3525e693dfac98b2abf369e9e71e50fc2547395a24224867a99f55207f7"
+    "SHA256": "e5c23711440ebd0d1631413f217b6b086fb4bf5e4af7a7c49fbaf77285f279d7"
+  },
+  {
+    "路径": "桌宠/养成互动更新说明-20261218.md",
+    "SHA256": "9b55e4b328dbe89d10b5c7d439d87e02995cb56ca7c286a72e3d131a86e4d2a6"
   },
   {
     "路径": "桌宠/初始化预设.py",
@@ -19469,7 +19985,7 @@
   },
   {
     "路径": "桌宠/启动动态版哈Gemi.bat",
-    "SHA256": "accb5f365561e72235bc5f786fd3693daa89c1fe4f189ddba844f893f843a11c"
+    "SHA256": "2a09de88a9c240dbcb71c24c7ce7c0048d27669a65d323db60709ab4629bcd65"
   },
   {
     "路径": "桌宠/启动桌宠.ps1",
@@ -19477,7 +19993,7 @@
   },
   {
     "路径": "桌宠/启动经典静态版哈Gemi.bat",
-    "SHA256": "522fb6d49814066236dbcb6150f38383d9a75c35fdb928fba6b111e25eac5b8a"
+    "SHA256": "a4cc8245c39018e5bd876edb1fd39f95bed715aa77a4c03cd59ab1adde9fe51b"
   },
   {
     "路径": "桌宠/大肥鱼移植使用说明.md",

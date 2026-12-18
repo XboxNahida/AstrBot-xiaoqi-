@@ -1,34 +1,67 @@
-# 用户数据与凭据；只提交源码和安全示例
-/.venv/
-**/__pycache__/
-**/.pytest*/
-**/.ruff_cache/
-/.test*/
-/config.json
-/memory.json
-/companion_*.json
-/desktop_control_settings.json
-/features_settings.json
-/hotkey_settings.json
-/smart_settings.json
-/smart_state.json
-/speech_settings.json
+# Local Configuration (contains user API Keys & private chat memory - DO NOT COMMIT!)
+config.json
+memory.json
+companion_settings.json
+companion_state.json
+companion_runtime.json
+companion_appearance.json
+.companion.lock
+companion_*.sqlite*
+*.key
+本地运行/
+交付包/
+.test-runs/
+.test-runtime/
+
+# 本地设置、历史与验证缓存；源码发布不携带个人运行数据。
+*_settings.json
+*_state.json
 *.sqlite*
 *.db
+*.db-shm
+*.db-wal
 *.jsonl
-*.log
-*.tmp
-*.key
-*.pem
-*.pfx
-/.companion.lock
-/答疑历史/
-/voice_cache/
-/user_resources/
-/build/
-/dist/
+答疑历史/
+user_resources/
+voice_cache/
+recordings/
+.pytest_cache/
+.pytest_tmp_*/
+tests/.tmp-desktop-tools*/
+.ruff_cache/
+.coverage
+htmlcov/
 
-/live_voice_settings.json
-/features_*.sqlite*
-!/发布预设/
-!/发布预设/*.json
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller build artifacts & temp directories
+build/
+dist/
+release_packages/
+*.spec.bak
+
+# Audio cache & temp files
+speech_*.mp3
+*.log
+temp_*
+*.tmp
+
+# Test scripts & temp renders
+*.png
+!assets/*.png
+assets/avatar_chibi_shock.png
+video_cover*
+
+# Environments
+.venv/
+env/
+venv/
+ENV/
+
+# System Files
+.DS_Store
+Thumbs.db
+desktop.ini

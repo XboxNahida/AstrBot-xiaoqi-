@@ -54,6 +54,8 @@ QComboBox{background:#f7f4fa;border:1px solid #dcd5e8;border-radius:6px;padding:
 QComboBox QAbstractItemView{background:white;selection-background-color:#fce7ef;selection-color:#332d44;}
 """)
         self._drag_pos = None
+        self._resize_start = None
+        self._resize_handles = {}
         outer = QVBoxLayout(self)
         outer.setContentsMargins(8, 8, 8, 8)
         self.card = QFrame(self)
@@ -145,11 +147,29 @@ QComboBox QAbstractItemView{background:white;selection-background-color:#fce7ef;
         bottom.addWidget(retry)
         self.send.clicked.connect(self._send)
         bottom.addWidget(self.send)
+        bottom.addSpacing(18)
         layout.addLayout(bottom)
         self.size_grip = QSizeGrip(self)
-        self.size_grip.setFixedSize(14, 14)
+        self.size_grip.setFixedSize(22, 22)
+        self.size_grip.setStyleSheet('background:#fce7ef;border-radius:4px;')
         self.size_grip.setToolTip('拖动调整窗口大小')
-        self.size_grip.move(self.width() - 18, self.height() - 18)
+        self.size_grip.installEventFilter(self)
+        left, right, top, bottom_edge = Qt.Edge.LeftEdge, Qt.Edge.RightEdge, Qt.Edge.TopEdge, Qt.Edge.BottomEdge
+        for edges, cursor in (
+            (left, Qt.CursorShape.SizeHorCursor), (right, Qt.CursorShape.SizeHorCursor),
+            (top, Qt.CursorShape.SizeVerCursor), (bottom_edge, Qt.CursorShape.SizeVerCursor),
+            (left | top, Qt.CursorShape.SizeFDiagCursor), (right | bottom_edge, Qt.CursorShape.SizeFDiagCursor),
+            (right | top, Qt.CursorShape.SizeBDiagCursor), (left | bottom_edge, Qt.CursorShape.SizeBDiagCursor),
+        ):
+            handle = QWidget(self)
+            handle.setObjectName('QAResizeEdge')
+            # 完全透明的像素在Windows会穿透，最低非零透明度保留鼠标命中。
+            handle.setStyleSheet('background:rgba(255,78,136,0.004);')
+            handle.setCursor(cursor)
+            handle.setToolTip('拖动调整窗口大小')
+            handle.installEventFilter(self)
+            self._resize_handles[handle] = edges
+        self._layout_resize_handles()
         QShortcut(QKeySequence("Ctrl+Return"), self, self._send)
         QShortcut(QKeySequence("Esc"), self, self.close)
 
@@ -164,6 +184,33 @@ QComboBox QAbstractItemView{background:white;selection-background-color:#fce7ef;
         self.send.setText("生成中…" if value else "发送")
 
     def eventFilter(self, obj, event):
+        edges = getattr(self, '_resize_handles', {}).get(obj)
+        if obj is getattr(self, 'size_grip', None):
+            edges = Qt.Edge.RightEdge | Qt.Edge.BottomEdge
+        if edges is not None:
+            if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                self._resize_start = (event.globalPosition().toPoint(), self.geometry(), edges)
+                return True
+            if (event.type() == QEvent.Type.MouseMove and self._resize_start is not None
+                    and event.buttons() & Qt.MouseButton.LeftButton):
+                origin, start, edges = self._resize_start
+                delta = event.globalPosition().toPoint() - origin
+                rect = self.geometry()
+                if edges & (Qt.Edge.LeftEdge | Qt.Edge.RightEdge):
+                    width = start.width() + (-delta.x() if edges & Qt.Edge.LeftEdge else delta.x())
+                    width = max(self.minimumWidth(), min(self.maximumWidth(), width))
+                    rect.setLeft(start.right() - width + 1 if edges & Qt.Edge.LeftEdge else start.left())
+                    rect.setWidth(width)
+                if edges & (Qt.Edge.TopEdge | Qt.Edge.BottomEdge):
+                    height = start.height() + (-delta.y() if edges & Qt.Edge.TopEdge else delta.y())
+                    height = max(self.minimumHeight(), min(self.maximumHeight(), height))
+                    rect.setTop(start.bottom() - height + 1 if edges & Qt.Edge.TopEdge else start.top())
+                    rect.setHeight(height)
+                self.setGeometry(rect)
+                return True
+            if event.type() in (QEvent.Type.MouseButtonRelease, QEvent.Type.UngrabMouse, QEvent.Type.Hide):
+                self._resize_start = None
+            return super().eventFilter(obj, event)
         if obj in (getattr(self, 'header', None), getattr(self, 'title', None)):
             if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
                 self._drag_pos = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
@@ -182,4 +229,20 @@ QComboBox QAbstractItemView{background:white;selection-background-color:#fce7ef;
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if hasattr(self, 'size_grip'):
-            self.size_grip.move(self.width() - 18, self.height() - 18)
+            self._layout_resize_handles()
+
+    def _layout_resize_handles(self):
+        w, h = self.width(), self.height()
+        inset = 8 if self.property('glass_clip_active') else 0
+        left, right, top, bottom = Qt.Edge.LeftEdge, Qt.Edge.RightEdge, Qt.Edge.TopEdge, Qt.Edge.BottomEdge
+        bounds = {
+            left: (inset, 16 + inset, 8, h - 32 - 2 * inset), right: (w - 8 - inset, 16 + inset, 8, h - 32 - 2 * inset),
+            top: (16 + inset, inset, w - 32 - 2 * inset, 8), bottom: (16 + inset, h - 8 - inset, w - 32 - 2 * inset, 8),
+            left | top: (inset, inset, 16, 16), right | top: (w - 16 - inset, inset, 16, 16),
+            left | bottom: (inset, h - 16 - inset, 16, 16), right | bottom: (w - 16 - inset, h - 16 - inset, 16, 16),
+        }
+        for handle, edges in self._resize_handles.items():
+            handle.setGeometry(*bounds[edges])
+            handle.raise_()
+        self.size_grip.move(w - 28, h - 28)
+        self.size_grip.raise_()

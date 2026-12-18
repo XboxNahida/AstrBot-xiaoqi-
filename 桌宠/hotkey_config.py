@@ -10,7 +10,7 @@ DEFAULT_KEYS = {"critique": "Ctrl+F9", "voice": "Ctrl+F1", "mute": "Ctrl+F10",
                 "desktop": "", "desktop_voice": "", "desktop_stop": "", "live_voice": "", "input_lock": ""}
 KEY_LABELS = {"critique": "立即锐评", "voice": "语音输入", "mute": "切换静音",
               "outfit": "切换动作", "qa": "截图答疑", "desktop": "操作桌面",
-              "desktop_voice": "桌面操作语音", "desktop_stop": "停止桌面操作", "live_voice": "打开实时语音面板",
+              "desktop_voice": "桌面操作语音", "desktop_stop": "停止桌面操作", "live_voice": "开启/结束实时语音",
               "input_lock": "锁定/解锁桌宠（鼠标穿透）"}
 
 

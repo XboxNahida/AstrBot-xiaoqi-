@@ -3,7 +3,9 @@
 from PyQt6.QtWidgets import QLabel, QPushButton, QScrollArea
 
 from desktop_control.config import ControlStore
+from hakimi_config import ThemeStore
 from live_voice.config import LiveStore
+from peripheral_config import PeripheralStore
 from pet_features.config import FeaturesStore
 from smart_config import SmartSettingsStore
 
@@ -11,7 +13,9 @@ from .action_settings import ActionLibraryPanel
 from .companion_settings import CompanionSettings
 from .desktop_control import ControlPanel
 from .features_settings import FeaturesSettingsPanel
+from .hakimi_settings import ThemePanel
 from .live_voice import LiveSettingsPanel
+from .peripheral_settings import PeripheralPanel
 from .settings_window import SettingsWindow
 from .smart_settings import SmartSettingsPanel
 
@@ -108,6 +112,30 @@ class ExtendedSettingsWindow(SettingsWindow):
         self.extension.settings_saved.connect(lambda _cfg: self.desktop_panel.refresh_profiles())
         self.tabs.currentChanged.connect(self._refresh_smart_tab)
         self._apply_smart_mode(self.smart_panel.config)
+        self.theme_panel = ThemePanel(ThemeStore(self.extension.store.path.with_name('theme_settings.json')))
+        self.theme_scroll = QScrollArea()
+        self.theme_scroll.setWidgetResizable(True)
+        self.theme_scroll.setWidget(self.theme_panel)
+        self.tabs.insertTab(self.extension_tab, self.theme_scroll, '主题与IDE联动')
+        self.extension_tab += 1
+        self._protect_combo_wheels(self.theme_panel)
+        self.peripheral_panel = PeripheralPanel(PeripheralStore(
+            self.extension.store.path.with_name('peripheral_settings.json')))
+        self.peripheral_scroll = QScrollArea()
+        self.peripheral_scroll.setWidgetResizable(True)
+        self.peripheral_scroll.setWidget(self.peripheral_panel)
+        self.tabs.insertTab(self.extension_tab, self.peripheral_scroll, '外设设置')
+        self.extension_tab += 1
+        self._protect_combo_wheels(self.peripheral_panel)
+
+    @property
+    def peripheral_tab(self):
+        return self.tabs.indexOf(self.peripheral_scroll)
+
+    @property
+    def theme_tab(self):
+        # 快捷键等扩展页会在运行时插入，不能缓存添加时的索引。
+        return self.tabs.indexOf(self.theme_scroll)
 
     def _refresh_smart_tab(self, index):
         if index == self.smart_tab:
@@ -136,7 +164,11 @@ class ExtendedSettingsWindow(SettingsWindow):
         self.activateWindow()
 
     def save_and_apply(self):
-        if hasattr(self, 'live_tab') and self.tabs.currentIndex() == self.live_tab:
+        if hasattr(self, 'peripheral_tab') and self.tabs.currentIndex() == self.peripheral_tab:
+            self.peripheral_panel.save_settings()
+        elif hasattr(self, 'theme_tab') and self.tabs.currentIndex() == self.theme_tab:
+            self.theme_panel.save_settings()
+        elif hasattr(self, 'live_tab') and self.tabs.currentIndex() == self.live_tab:
             self.live_panel.save_settings()
         elif hasattr(self, "hotkey_tab") and self.tabs.currentIndex() == self.hotkey_tab:
             self.hotkey_panel.save_settings()

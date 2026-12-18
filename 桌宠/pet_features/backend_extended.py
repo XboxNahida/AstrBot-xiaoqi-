@@ -160,6 +160,25 @@ class ExtendedBackend:
         heading = '余额查询' + (f' · {name}（{host}）' if host else '')
         if not data.get('available'):
             return heading + '\n查询失败：' + data.get('error', '服务商未返回可用数据')
+        if data.get('scope') == 'relay_only' and data.get('request_quota'):
+            from datetime import datetime, timedelta, timezone
+            quota = data['request_quota']
+            selected = quota['selected_model']
+            rows = sorted(quota['models'], key=lambda row: row['model'] != selected)
+            lines = [heading, '每日请求额度（中转估算）']
+            if not any(row['model'] == selected for row in rows):
+                lines.append('当前模型未在额度列表中，无法判断其剩余次数。')
+            for row in rows:
+                label = '当前模型 ' if row['model'] == selected else ''
+                lines.append(f"{label}{row['model']}：已用 {row['used']} / {row['total']} 次，剩余 {row['remaining']} 次")
+            reset = datetime.fromisoformat(quota['resets_at']).astimezone(timezone(timedelta(hours=8)))
+            lines.append('下次重置：' + reset.strftime('%Y-%m-%d %H:%M') + '（北京时间）')
+            if quota.get('unassigned_requests'):
+                lines.append(f"另有 {quota['unassigned_requests']} 次无法归属模型，不计入上方分项。")
+            if quota.get('historical_incomplete'):
+                lines.append('历史记录不完整，实际使用可能更多。')
+            lines.append('仅统计经此中转的生成尝试，包含失败和重试；不含Live等请求，不代表谷歌官方金额余额。')
+            return '\n'.join(lines)
         if data.get('unlimited'):
             return heading + '\n当前API令牌：无限额度。\n账户余额：接口未返回；无限令牌不代表账户有无限余额。'
         label = {'token': '令牌剩余额度', 'manual': '手动余额',

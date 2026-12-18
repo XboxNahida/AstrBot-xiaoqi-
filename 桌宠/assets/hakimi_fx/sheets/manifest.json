@@ -1,0 +1,141 @@
+{
+  "layoutVersion": "wide-3x2-v2",
+  "cols": 8,
+  "rows": 6,
+  "framesPerSheet": 48,
+  "frames": 96,
+  "frameW": 600,
+  "frameH": 400,
+  "aspect": 1.5,
+  "restFile": "rest.png",
+  "clips": {
+    "idle": {
+      "files": [
+        "idle_0.webp",
+        "idle_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "click_happy": {
+      "files": [
+        "click_happy_0.webp",
+        "click_happy_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "click_shy": {
+      "files": [
+        "click_shy_0.webp",
+        "click_shy_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "click_tickle": {
+      "files": [
+        "click_tickle_0.webp",
+        "click_tickle_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "click_tsundere": {
+      "files": [
+        "click_tsundere_0.webp",
+        "click_tsundere_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "click_wave": {
+      "files": [
+        "click_wave_0.webp",
+        "click_wave_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "drag": {
+      "files": [
+        "drag_0.webp",
+        "drag_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "eat_token": {
+      "files": [
+        "eat_token_0.webp",
+        "eat_token_1.webp"
+      ],
+      "duration": 8,
+      "fps": 12
+    },
+    "move_step": {
+      "files": [
+        "move_step_0.webp",
+        "move_step_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "turn": {
+      "files": [
+        "turn_0.webp",
+        "turn_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "work_think": {
+      "files": [
+        "work_think_0.webp",
+        "work_think_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "work_tool": {
+      "files": [
+        "work_tool_0.webp",
+        "work_tool_1.webp"
+      ],
+      "duration": 7.917,
+      "fps": 12.13
+    },
+    "work_wait": {
+      "files": [
+        "work_wait_0.webp",
+        "work_wait_1.webp"
+      ],
+      "duration": 8,
+      "fps": 12
+    },
+    "work_result": {
+      "files": [
+        "work_result_0.webp",
+        "work_result_1.webp"
+      ],
+      "duration": 8,
+      "fps": 12
+    },
+    "work_success": {
+      "files": [
+        "work_success_0.webp",
+        "work_success_1.webp"
+      ],
+      "duration": 8,
+      "fps": 12
+    },
+    "work_error": {
+      "files": [
+        "work_error_0.webp",
+        "work_error_1.webp"
+      ],
+      "duration": 8,
+      "fps": 12
+    }
+  }
+}

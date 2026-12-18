@@ -136,7 +136,7 @@ def test_actual_original_menus_keep_items_and_balance_qa_actions(original_config
         APP.processEvents()
         assert pet.bubble.isVisible()
         assert pet.bubble._full_text == '当前令牌无限额度，账户余额未返回。'
-        pet.bubble.close_btn.click()
+        pet.bubble.hide_bubble()
         assert not pet.bubble.isVisible()
     finally:
         runtime.close()

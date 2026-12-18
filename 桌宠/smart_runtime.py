@@ -9,6 +9,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from event_activity import EventActivity
+from event_config import CARE_EVENTS
 from event_perception import EventPerception, sample_activity
 from event_policy import EventPolicy
 from perception.screen_capture import capture_screen_jpeg
@@ -118,6 +119,31 @@ class SmartCompanion(QObject):
         now = time.time()
         self.policy.record_interaction(kind, now)
         self.interaction_timer.start()
+
+    def request_care(self, event, fallback):
+        """养成节点仅抽一次概率；不积压、不截图、不打断本地演出。"""
+        if (self.closed or event not in CARE_EVENTS or not self.cfg['enabled']
+                or not self.original.auto_mode or self.blocked()
+                or not self.original.pet.isVisible() or self.original._is_analyzing
+                or (self.worker and self.worker.is_alive()) or self.original.voice_input.busy
+                or self.original.bridge.busy or self.original.bridge.summary_busy):
+            return False
+        desktop = getattr(self.original, 'desktop_control', None)
+        if desktop is not None and desktop.busy:
+            return False
+        now = time.time()
+        if not self.policy.request_gate(now, 'care')[0] or not self.policy.budget(now, 'care')[0]:
+            return False
+        probability = self.policy.probability(self.cfg['event_settings']['care_probabilities'][event], now)
+        if random.random() * 100 >= probability:
+            return False
+        return self.request({'care_event': event, 'event_reason': fallback,
+                             '_care_deadline': now + 12, '_care_expected': self._bubble_text()}, 'care')
+
+    def _bubble_text(self):
+        bubble = getattr(self.original.pet, 'bubble', None)
+        label = getattr(bubble, 'label', None)
+        return getattr(bubble, '_full_text', label.text() if label is not None else '')
 
     def _sync_interactions(self, now):
         if now - self._last_prune >= 60:
@@ -420,6 +446,7 @@ class SmartCompanion(QObject):
         return self.request(info, "manual")
 
     def request(self, info, kind="passive"):
+        care = kind == 'care'
         if getattr(getattr(self.original, 'live_voice', None), 'busy', False):
             return False
         allowed, reason = self.policy.request_gate(time.time(), kind)
@@ -433,21 +460,22 @@ class SmartCompanion(QObject):
             return False
         if self.closed or self.original._is_analyzing or (self.worker and self.worker.is_alive()):
             return False
-        info = self._describe_request(info, time.time())
+        info = dict(info) if care else self._describe_request(info, time.time())
         metered = True
         if kind != 'manual' or self.cfg['enabled']:
             try:
-                SmartModelClient(self.original, self.cfg, self.original.bridge.config).validate_configuration()
+                SmartModelClient(self.original, self.cfg, self.original.bridge.config).validate_configuration(kind)
             except ValueError as exc:
                 self.policy.consumed, self.policy.failed_at = True, time.time()
-                self.original.pet.show_critique(str(exc))
+                if not care:
+                    self.original.pet.show_critique(str(exc))
                 self.original.logger.error('锐评配置检查失败：' + str(exc))
                 self._status(str(exc))
                 return False
         # 同步捕获此刻画面，后台只进行网络调用，不能延后截图。
         try:
-            capture = capture_screen_jpeg(max_width=1280, quality=80, crop_rect=info.get("rect"))
-            if not capture or not capture[1]:
+            capture = (None, None) if care else capture_screen_jpeg(max_width=1280, quality=80, crop_rect=info.get("rect"))
+            if not care and (not capture or not capture[1]):
                 raise ValueError("未能截取当前画面，本次没有调用模型")
         except Exception as exc:  # noqa: BLE001 -- 截图失败不得无图继续付费请求。
             self.original.pet.show_critique(str(exc))
@@ -456,7 +484,8 @@ class SmartCompanion(QObject):
             try:
                 reservation = self.policy.reserve(info, time.time(), kind=kind, check_budget=True)
             except ValueError as exc:
-                self.original.pet.show_critique(str(exc))
+                if not care:
+                    self.original.pet.show_critique(str(exc))
                 self._status(str(exc))
                 return False
         self.last_interaction = time.time()
@@ -465,12 +494,15 @@ class SmartCompanion(QObject):
         self._request_cfg = copy.deepcopy(self.cfg)
         self._bridge_cfg = copy.deepcopy(self.original.bridge.config)
         self.original.bridge.request_epoch += 1
-        self.original._is_analyzing, self._owns_busy = True, True
-        self._thinking(True)
+        if not care:
+            self.original._is_analyzing, self._owns_busy = True, True
+            self._thinking(True)
         image, snapshot = capture[1], copy.deepcopy(info)
         snapshot["_metered"] = metered
         snapshot['_reservation'] = reservation
-        self._status("正在分析当前截图（手动）" if kind == "manual" else "本地门控通过，正在分析截图")
+        snapshot['_request_epoch'] = self.original.bridge.request_epoch
+        self._status('养成事件概率命中，正在生成短句' if care else
+                     "正在分析当前截图（手动）" if kind == "manual" else "本地门控通过，正在分析截图")
 
         def work():
             try:
@@ -498,6 +530,20 @@ class SmartCompanion(QObject):
             self.activity.mark_request(time.time(), self.cfg['event_settings'])
         if self.closed or generation != self.generation:
             self._refresh_thinking()
+            return
+        if kind == 'care':
+            if not success or result.get('no_comment'):
+                self._status('养成短句暂不可用，保留本地台词；用量已记账')
+                return
+            if (not self.cfg['enabled'] or not self.original.auto_mode or self.blocked()
+                    or not self.original.pet.isVisible() or time.time() > info['_care_deadline']
+                    or self.original.bridge.request_epoch != info['_request_epoch']
+                    or self._bubble_text() != info['_care_expected']):
+                self._status('养成短句已过期，保留当前对话；用量已记账')
+                return
+            self.original.tag_reply(result['text'], 'passive')
+            self.original.critique_ready.emit(result['text'])
+            self._status('养成短句完成，沿用智能陪伴的语音规则')
             return
         self.original._is_analyzing, self._owns_busy = False, False
         self._thinking(False)

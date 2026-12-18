@@ -15,6 +15,27 @@ from tests.test_smart_runtime import smart_runtime as smart_runtime  # noqa: PLC
 APP = QApplication.instance() or QApplication([])
 
 
+@pytest.mark.parametrize('after_request', [False, True])
+def test_curious_reply_finishes_animation_instead_of_looking_like_pending_request(pet, after_request):
+    if after_request:
+        pet.set_request_thinking(True)
+        pet.set_request_thinking(False)
+    pet.set_emotion('curious')
+    assert not pet._thinking_active and not pet._request_thinking_active
+    finish_current_cycle(pet)
+    assert pet.current_action_key == 'idle'
+
+
+def test_curious_feedback_during_request_keeps_waiting_until_request_finishes(pet):
+    pet.set_request_thinking(True)
+    pet.set_emotion('curious')
+    for _ in range(2):
+        finish_current_cycle(pet)
+        assert pet.current_action_key == 'thinking' and pet._thinking_active
+    pet.set_request_thinking(False)
+    assert pet.current_action_key == 'idle'
+
+
 def test_thinking_loops_and_cannot_be_overwritten_by_feedback_or_single_preview(pet):
     pet.set_thinking(True)
     pet.trigger_happy_reaction()
@@ -93,6 +114,60 @@ def test_save_during_original_chat_does_not_leave_request_owned_thinking(smart_r
     smart.original._is_analyzing = False
     smart.original.pet.set_thinking(False)
     assert not smart.original.pet._thinking_active
+
+
+@pytest.mark.parametrize('worker_finished', [False, True])
+def test_discarded_original_reply_after_save_releases_waiting_animation(smart_runtime, monkeypatch, worker_finished):
+    if smart_runtime.controller.client_mode != 'dynamic':
+        return
+    from PyQt6.QtTest import QTest
+
+    from tests.test_original_extension import consume_startup_greeting
+
+    consume_startup_greeting(smart_runtime)
+    controller = smart_runtime.controller
+    smart = controller.smart
+    monkeypatch.setattr(smart.watcher, 'start', lambda: False)
+    old_generation = smart.generation
+    controller._is_analyzing = True
+    controller.pet.set_thinking(True)
+    smart.apply(copy.deepcopy(smart.cfg))
+    smart.timer.stop()
+    text = '[curious] 保存设置前的旧回复'
+    controller.tag_reply(text, 'user', old_generation)
+    controller._is_analyzing = not worker_finished
+    controller._on_critique_ready(text)
+    if not worker_finished:
+        assert controller.pet._thinking_active
+        controller._is_analyzing = False
+        deadline = time.monotonic() + 2
+        while controller.pet._thinking_active and time.monotonic() < deadline:
+            QTest.qWait(10)
+    assert not controller.pet._thinking_active
+    assert controller.pet.current_action_key == 'idle'
+
+
+def test_delayed_discard_cleanup_cannot_release_next_request(smart_runtime, monkeypatch):
+    if smart_runtime.controller.client_mode != 'dynamic':
+        return
+    from PyQt6.QtTest import QTest
+    controller = smart_runtime.controller
+    smart = controller.smart
+    monkeypatch.setattr(smart.watcher, 'start', lambda: False)
+    old_generation = smart.generation
+    controller._is_analyzing = True
+    controller.pet.set_thinking(True)
+    smart.apply(copy.deepcopy(smart.cfg))
+    smart.timer.stop()
+    text = '[curious] 旧回复'
+    controller.tag_reply(text, 'user', old_generation)
+    controller._on_critique_ready(text)
+    controller.bridge.request_epoch += 1
+    controller.pet.set_request_thinking(True)
+    QTest.qWait(60)
+    assert controller.pet._thinking_active and controller.pet._request_thinking_active
+    controller._is_analyzing = False
+    controller.pet.set_request_thinking(False)
 
 
 @pytest.mark.parametrize('failure', [False, True])

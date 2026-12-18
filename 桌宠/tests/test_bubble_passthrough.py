@@ -1,4 +1,4 @@
-"""聊天气泡与角色同步穿透；保留内容、计时、位置和解锁后的交互。"""
+"""胶囊永久穿透；角色锁定/解锁仍保留内容、计时和位置。"""
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QWidget
@@ -40,14 +40,14 @@ def test_bubble_tracks_effective_passthrough_and_restores(bubble_type, visible_b
         assert bubble.windowFlags() & Qt.WindowType.WindowTransparentForInput
         tools.quick_locked = False
         tools.apply(cfg)
-        assert not bubble.windowFlags() & Qt.WindowType.WindowTransparentForInput
-        assert not bubble.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        assert bubble.windowFlags() & Qt.WindowType.WindowTransparentForInput
+        assert bubble.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         assert bubble.isVisible()
         assert bubble._full_text == '上锁后新出现的聊天气泡'
         tools.quick_locked = True
         tools.apply(cfg)
         tools.rescue()
-        assert not bubble.windowFlags() & Qt.WindowType.WindowTransparentForInput
+        assert bubble.windowFlags() & Qt.WindowType.WindowTransparentForInput
     finally:
         tools.close()
         bubble.hide_bubble()

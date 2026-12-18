@@ -50,6 +50,7 @@ class EventSettingsWidget(QWidget):
         self.controls = {}
         self.scenes = {}
         self.probabilities = {}
+        self.care_probabilities = {}
         self.interactions = {}
         self.advanced_bodies = []
         root = QVBoxLayout(self)
@@ -69,7 +70,7 @@ class EventSettingsWidget(QWidget):
         root.addLayout(form)
         spin = self._spin(1, 10000, ' 次')
         self.controls['daily_limit'] = spin
-        form.addRow('每日成功锐评上限', spin)
+        form.addRow('每日成功互动上限（含锐评与养成短句）', spin)
         spin = self._spin(0, 3600, ' 秒')
         self.controls['completion_cooldown_seconds'] = spin
         form.addRow('锐评接收结束后冷却（0为关闭）', spin)
@@ -147,6 +148,21 @@ class EventSettingsWidget(QWidget):
             control = self._spin(0, 100, ' %')
             self.probabilities[key] = control
             probabilities.addRow(text, control)
+        care_group = QGroupBox('养成事件')
+        care_layout = QVBoxLayout(care_group)
+        note = QLabel('升级、彩蛋、稀有零食、任务报错/完成及专注结束时按概率回应。'
+                      '跟随智能陪伴总开关、统一额度、冷却、免打扰与语音规则；未触发时保留本地台词。')
+        note.setWordWrap(True)
+        care_layout.addWidget(note)
+        body = fold(care_layout, '高级：各养成事件概率（0为关闭）')
+        self.advanced_bodies.append(body)
+        care_form = QFormLayout(body)
+        care_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        for key, title in event_config.CARE_EVENTS.items():
+            control = self._spin(0, 100, ' %')
+            self.care_probabilities[key] = control
+            care_form.addRow(title, control)
+        root.addWidget(care_group)
         group = QGroupBox('鼠标互动')
         interactions_layout = QVBoxLayout(group)
         root.addWidget(group)
@@ -213,6 +229,8 @@ class EventSettingsWidget(QWidget):
             control.setChecked(config['scenes'][key])
         for key, control in self.probabilities.items():
             control.setValue(config['probabilities'][key])
+        for key, control in self.care_probabilities.items():
+            control.setValue(config['care_probabilities'][key])
         for key, entry in self.interactions.items():
             for field, control in entry.items():
                 if field == 'enabled':
@@ -228,6 +246,7 @@ class EventSettingsWidget(QWidget):
             result[key] = control.isChecked() if isinstance(control, QCheckBox) else control.value()
         result['scenes'] = {key: control.isChecked() for key, control in self.scenes.items()}
         result['probabilities'] = {key: control.value() for key, control in self.probabilities.items()}
+        result['care_probabilities'] = {key: control.value() for key, control in self.care_probabilities.items()}
         result['interactions'] = {
             key: {field: control.isChecked() if field == 'enabled' else control.value()
                   for field, control in entry.items()} for key, entry in self.interactions.items()}

@@ -16,9 +16,13 @@ class LiveSession:
         self.url, self.headers, self.cfg = url, headers, dict(cfg)
         self.system, self.audio, self.notify = system, audio, notify
         self.stopped = threading.Event()
+        self.muted = threading.Event()
+        self.playback_active = False
         self.loop, self.task = None, None
 
     def stop(self):
+        if self.stopped.is_set():
+            return
         self.stopped.set()
         # 不在Qt线程关闭PortAudio流或等待网络。
         if self.loop is not None and not self.loop.is_closed():
@@ -30,6 +34,17 @@ class LiveSession:
     def _cancel(self):
         if self.task is not None:
             self.task.cancel()
+
+    def set_muted(self, muted):
+        if muted:
+            self.muted.set()
+        else:
+            self.muted.clear()
+
+    def _playback(self, active):
+        if self.playback_active != active:
+            self.playback_active = active
+            self.notify('speaking' if active else 'playback_idle', None)
 
     def run(self):
         asyncio.run(self.run_async())
@@ -59,8 +74,14 @@ class LiveSession:
                 continue
             if kind == 'audio':
                 self.audio.play(*payload)
+                self._playback(True)
             elif kind == 'interrupted':
                 self.audio.clear()
+                self._playback(False)
+                self.notify(kind, payload)
+            elif kind in ('generation_complete', 'turn_complete'):
+                if self.playback_active:
+                    self.audio.finish_output()
                 self.notify(kind, payload)
             else:
                 self.notify(kind, payload)
@@ -71,10 +92,19 @@ class LiveSession:
             await self._receive(ws)
 
     async def _send(self, ws):
+        applied_mute = False
         while not self.stopped.is_set():
             self.audio.check()
+            muted = self.muted.is_set()
+            if muted != applied_mute:
+                self.audio.set_muted(muted)
+                applied_mute = muted
+                if muted:
+                    await ws.send_json({'realtimeInput': {'audioStreamEnd': True}})
             pcm = self.audio.read()
-            if pcm is not None:
+            if self.playback_active and not self.audio.playing:
+                self._playback(False)
+            if pcm is not None and not self.muted.is_set():
                 await ws.send_json(audio_frame(pcm))
             else:
                 await asyncio.sleep(.01)
@@ -98,7 +128,16 @@ class LiveSession:
                             ready = await self._receive(ws, initialize=True)
                     if self.stopped.is_set():
                         return
-                    self.audio.start()
+                    # 驱动初始化离开网络事件循环。取消时等开流操作退出后统一释放，
+                    # 不能一边close一边让尚未结束的初始化线程重新打开设备。
+                    startup = asyncio.create_task(asyncio.to_thread(self.audio.start))
+                    try:
+                        await asyncio.shield(startup)
+                    except asyncio.CancelledError:
+                        await startup
+                        raise
+                    if self.stopped.is_set():
+                        return
                     self.notify('ready', None)
                     children = [asyncio.create_task(self._listen(ws)), asyncio.create_task(self._send(ws))]
                     done, _ = await asyncio.wait(children, return_when=asyncio.FIRST_COMPLETED)
@@ -109,7 +148,6 @@ class LiveSession:
                         task.cancel()
                     if children:
                         await asyncio.gather(*children, return_exceptions=True)
-                    self.audio.close()
                     if ws is not None:
                         if ready and not ws.closed:
                             try:
@@ -133,7 +171,7 @@ class LiveSession:
         except Exception:  # noqa: BLE001 -- 网络/驱动线程边界，禁止回显密钥或原始正文。
             self.notify('error', '实时语音网络或音频设备异常，请检查连接、设备占用和权限后手动重试')
         finally:
-            self.audio.close()
+            await asyncio.to_thread(self.audio.close)
             self.headers = {}
             self.task = None
             self.notify('finished', None)

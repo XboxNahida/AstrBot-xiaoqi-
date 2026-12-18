@@ -132,3 +132,45 @@ def test_token_error_payload_never_enters_money_ledger():
     data = query(session)
     assert not data['available'] and data['total'] is None
     assert len(session.calls) == 2 and 'SECRET' not in str(data)
+
+
+def relay_quota(**changes):
+    return {'object': 'local_request_quota', 'estimated': True, 'scope': 'relay_only',
+            'quota_day': '2026-12-05', 'resets_at': '2026-12-06T00:00:00-08:00',
+            'observed_requests': 21, 'unassigned_requests': 20, 'historical_incomplete': True,
+            'models': [{'model': 'gemini-3.1-flash-lite', 'used': 1, 'total': 500, 'remaining': 499}],
+            **changes}
+
+
+def test_relay_daily_quota_preserves_proxy_prefix_and_is_not_money():
+    session = Session([(404, {}), (404, {}), (200, relay_quota())])
+    data = BalanceClient('auto', {'base_url': 'https://relay.example/gemini/v1',
+                                 'api_key': 'synthetic', 'model': 'models/gemini-3.1-flash-lite'}, session).fetch()
+    assert data['available'] and data['scope'] == 'relay_only'
+    assert data['total'] is None and data['currency'] is None
+    assert data['request_quota']['models'][0]['remaining'] == 499
+    assert data['request_quota']['selected_model'] == 'gemini-3.1-flash-lite'
+    assert session.calls[-1][0] == 'https://relay.example/gemini/v1/quota'
+    assert session.calls[-1][1]['headers'] == {'Authorization': 'Bearer synthetic'}
+    assert session.calls[-1][1]['allow_redirects'] is False
+
+
+@pytest.mark.parametrize('changes', [
+    {'object': 'other'}, {'scope': 'account'}, {'estimated': False}, {'models': []},
+    {'models': [{'model': 'x', 'used': True, 'total': 500, 'remaining': 499}]},
+    {'models': [{'model': 'x', 'used': 1, 'total': 500, 'remaining': -1}]},
+    {'models': [{'model': 'x', 'used': 1, 'total': 500, 'remaining': 500}]},
+    {'error': {'message': 'SECRET'}}, {'success': False},
+    {'resets_at': 'not-a-date'}, {'resets_at': '2026-12-06T00:00:00'},
+])
+def test_invalid_relay_quota_never_becomes_money(changes):
+    session = Session([(404, {}), (404, {}), (200, relay_quota(**changes))])
+    data = query(session)
+    assert not data['available'] and data['total'] is None
+    assert data['error'] and 'SECRET' not in str(data)
+
+
+def test_relay_quota_exhausted_is_valid_zero_requests():
+    body = relay_quota(models=[{'model': 'x', 'used': 22, 'total': 20, 'remaining': 0}])
+    data = query(Session([(404, {}), (404, {}), (200, body)]))
+    assert data['available'] and data['request_quota']['models'][0]['remaining'] == 0

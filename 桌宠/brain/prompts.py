@@ -53,8 +53,10 @@ def get_system_prompt(
     custom_prompt: str = "",
     persona_style: str = "元气毒舌 (默认)"
 ) -> str:
+    from hakimi_context import prompt_context
+    care_context = prompt_context()
     if custom_prompt and custom_prompt.strip():
-        return custom_prompt.strip()
+        return custom_prompt.strip() + care_context
 
     if not catchphrases:
         catchphrases = ["喵~", "喵？！", "哼~", "盯——"]
@@ -69,7 +71,7 @@ def get_system_prompt(
         catchphrases_str=catchphrases_str,
         persona_title=persona_title,
         persona_desc=persona_desc
-    )
+    ) + care_context
 
 def build_scene_prompt(
     scene: str,

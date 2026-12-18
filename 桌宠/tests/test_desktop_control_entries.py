@@ -13,7 +13,8 @@ def test_desktop_page_bottom_save_and_model_refresh(original_config, tmp_path):
     window = ExtendedSettingsWindow(store=SettingsStore(tmp_path / 'extension.json'))
     try:
         assert window.tabs.tabText(window.desktop_tab) == '桌面操作'
-        assert window.desktop_tab + 1 == window.extension_tab
+        assert window.desktop_tab < window.peripheral_tab < window.extension_tab
+        assert window.extension_tab == window.tabs.count() - 1
         assert window.tabs.tabText(window.features_tab) == '扩展功能'
         window.tabs.setCurrentIndex(window.desktop_tab)
         window.desktop_panel.enabled.setChecked(True)
@@ -38,7 +39,7 @@ def test_menu_appends_once_and_delays_controller_lookup():
 
     calls = []
     controller = SimpleNamespace(screenshot_qa=SimpleNamespace(open=lambda: calls.append('qa')))
-    pet = SimpleNamespace(_build_context_menu=original)
+    pet = SimpleNamespace(_build_context_menu=original, _show_context_menu=lambda *args: None)
     install_menu(pet, controller)
     menu = pet._build_context_menu()
     labels = [action.text() for action in menu.actions()]

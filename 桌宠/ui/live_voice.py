@@ -5,6 +5,7 @@ from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -16,8 +17,6 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
-from .desktop_control import STYLE
 
 
 class LiveSettingsPanel(QWidget):
@@ -75,7 +74,13 @@ class LiveSettingsPanel(QWidget):
                 widget.lineEdit().installEventFilter(self)
             if isinstance(widget, QSpinBox):
                 widget.lineEdit().installEventFilter(self)
-        self.transcription = QCheckBox('显示双方实时转写及回复气泡（模型需支持）')
+        self.context_compression = QCheckBox('启用长对话上下文压缩')
+        self.context_compression.setChecked(cfg['context_compression'])
+        layout.addWidget(self.context_compression)
+        hint = QLabel('若中转不支持此初始化参数，请关闭后重新开聊。字幕记录默认折叠，模型需支持转写。')
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self.transcription = QCheckBox('接收双方实时转写与气泡')
         self.transcription.setChecked(cfg['transcription'])
         layout.addWidget(self.transcription)
         refresh = QPushButton('刷新音频设备')
@@ -84,7 +89,7 @@ class LiveSettingsPanel(QWidget):
         self.save_button = QPushButton('保存实时语音设置')
         self.save_button.clicked.connect(self.save_settings)
         layout.addWidget(self.save_button)
-        self.feedback = QLabel(error or '打开通话面板不会自动开麦；点击“开始通话”后才连接。设备在开始时锁定，丢失后不会改播其他设备。')
+        self.feedback = QLabel(error or '右键“开启实时语音”或快捷键即可开聊。设备在开始时锁定，丢失后不会改播其他设备；通话中可从迷你控制条闭麦、展开字幕或挂断。')
         self.feedback.setWordWrap(True)
         layout.addWidget(self.feedback)
         layout.addStretch()
@@ -146,7 +151,8 @@ class LiveSettingsPanel(QWidget):
                    model=self.model.currentText().strip(), persona=self.persona.currentData(),
                    voice=self.voice.currentText().strip(), input_device=self.input_device.currentData(),
                    output_device=self.output_device.currentData(), volume=self.volume.value(),
-                   setup_timeout=self.setup_timeout.value(), transcription=self.transcription.isChecked())
+                   setup_timeout=self.setup_timeout.value(), transcription=self.transcription.isChecked(),
+                   context_compression=self.context_compression.isChecked())
         try:
             self.store.save(cfg)
         except (OSError, ValueError) as exc:
@@ -158,47 +164,129 @@ class LiveSettingsPanel(QWidget):
 
 
 class LiveCallWindow(QWidget):
-    start_requested = pyqtSignal()
     stop_requested = pyqtSignal()
     settings_requested = pyqtSignal()
+    muted_changed = pyqtSignal(bool)
 
     def __init__(self):
-        super().__init__(None, Qt.WindowType.Tool)
+        flags = Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
+        super().__init__(None, flags)
         self.setWindowTitle('小七桌宠 · 实时语音')
-        self.setStyleSheet(STYLE)
-        self.resize(600, 480)
-        self.setMinimumSize(340, 280)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.setStyleSheet("""QFrame#LiveCard{background:rgba(255,242,249,242);border:1px solid #f2aac6;border-radius:20px}
+            QLabel{color:#6f3755;background:transparent;font-family:'Microsoft YaHei';font-size:12px}
+            QPushButton{background:#ffe0ed;color:#923f65;border:0;border-radius:12px;padding:5px 8px}
+            QPushButton:hover{background:#ffc9de}QPushButton:checked{background:#ff4e88;color:white}
+            QPlainTextEdit{background:rgba(255,255,255,215);color:#403345;border:0;border-radius:10px;padding:6px}
+        """)
+        self.setFixedSize(364, 54)
         layout = QVBoxLayout(self)
-        self.status = QLabel('未连接 · 点击开始后连续对话，直接说话可打断桌宠。建议使用耳机。')
-        self.status.setWordWrap(True)
-        layout.addWidget(self.status)
-        self.transcript = QPlainTextEdit()
+        layout.setContentsMargins(2, 2, 2, 2)
+        card = QFrame(self)
+        card.setObjectName('LiveCard')
+        row = QHBoxLayout(card)
+        row.setContentsMargins(12, 6, 10, 6)
+        row.setSpacing(5)
+        layout.addWidget(card)
+        self.status = QLabel('● 连接中')
+        row.addWidget(self.status, 1)
+        self.mute, self.records = QPushButton('闭麦'), QPushButton('字幕')
+        self.mute.setCheckable(True)
+        self.records.setCheckable(True)
+        self.mute.setToolTip('暂停向模型发送麦克风音频；再次点击恢复')
+        self.records.setToolTip('展开或收起双方转写记录')
+        self.stop, settings = QPushButton('挂断'), QPushButton('⚙')
+        settings.setToolTip('实时语音设置')
+        self.stop.clicked.connect(self.stop_requested)
+        settings.clicked.connect(self.settings_requested)
+        self.mute.toggled.connect(self._mute_changed)
+        self.records.toggled.connect(self._records_changed)
+        for button in (self.mute, self.records, self.stop, settings):
+            button.setFixedHeight(30)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            row.addWidget(button)
+        self.transcript_window = QWidget(self, flags)
+        self.transcript_window.setWindowTitle('小七桌宠 · 语音字幕')
+        self.transcript_window.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.transcript_window.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.transcript_window.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.transcript_window.setFixedSize(364, 230)
+        outer = QVBoxLayout(self.transcript_window)
+        outer.setContentsMargins(2, 2, 2, 2)
+        record_card = QFrame()
+        record_card.setObjectName('LiveCard')
+        outer.addWidget(record_card)
+        record_layout = QVBoxLayout(record_card)
+        title = QHBoxLayout()
+        title.addWidget(QLabel('实时字幕 · 仅本次运行保留'))
+        title.addStretch()
+        fold = QPushButton('收起')
+        fold.clicked.connect(lambda: self.records.setChecked(False))
+        title.addWidget(fold)
+        record_layout.addLayout(title)
+        self.transcript = QPlainTextEdit(record_card)
         self.transcript.setReadOnly(True)
         self.transcript.document().setMaximumBlockCount(1500)
         self.transcript.setPlaceholderText('双方实时转写会显示在这里。音频仅在内存中，结束后释放。')
-        layout.addWidget(self.transcript)
-        buttons = QHBoxLayout()
-        self.start, self.stop = QPushButton('开始通话'), QPushButton('结束通话')
-        settings = QPushButton('语音设置')
-        self.start.clicked.connect(self.start_requested)
-        self.stop.clicked.connect(self.stop_requested)
-        settings.clicked.connect(self.settings_requested)
-        for button in (self.start, self.stop, settings):
-            buttons.addWidget(button)
-        layout.addLayout(buttons)
+        record_layout.addWidget(self.transcript)
         self.role = None
-        self.set_active(False, self.status.text())
+        self.active, self.state = False, '连接中'
+
+    def _mute_changed(self, muted):
+        self.mute.setText('开麦' if muted else '闭麦')
+        self.set_state(self.state)
+        self.muted_changed.emit(muted)
+
+    def _records_changed(self, expanded):
+        if expanded and self.isVisible():
+            self.transcript_window.show()
+        else:
+            self.transcript_window.hide()
+
+    def set_state(self, state):
+        self.state = state
+        self.status.setText('● ' + ('已静音' if self.mute.isChecked() else state))
+
+    def follow(self, pet_rect, screen_rect):
+        def position(widget, x, y):
+            x = max(screen_rect.left(), min(x, screen_rect.right() - widget.width() + 1))
+            y = max(screen_rect.top(), min(y, screen_rect.bottom() - widget.height() + 1))
+            widget.move(x, y)
+        x = pet_rect.center().x() - self.width() // 2
+        y = pet_rect.bottom() + 6
+        if y + self.height() > screen_rect.bottom():
+            y = pet_rect.top() - self.height() - 6
+        position(self, x, y)
+        record_y = self.y() - self.transcript_window.height() - 6
+        if record_y < screen_rect.top():
+            record_y = self.y() + self.height() + 6
+        position(self.transcript_window, self.x(), record_y)
 
     def set_active(self, active, status):
-        self.start.setEnabled(not active)
+        self.active = active
         self.stop.setEnabled(active)
-        self.status.setText(status)
+        self.mute.setEnabled(active)
+        self.set_state(status)
+        if not active:
+            self.records.setChecked(False)
+            self.mute.setChecked(False)
+
+    def end_turn(self):
+        self.role = None
 
     def add_text(self, role, text):
         from PyQt6.QtGui import QTextCursor
         self.transcript.moveCursor(QTextCursor.MoveOperation.End)
-        if role != self.role:
-            self.transcript.insertPlainText('\n' + {'input': '你', 'output': '桌宠', 'notice': '提示'}[role] + '：')
+        if role == 'notice':
+            text = text.strip()
+        if not text:
+            return
+        if role != self.role or role == 'notice':
+            separator = '\n' if self.transcript.document().characterCount() > 1 else ''
+            self.transcript.insertPlainText(separator + {'input': '你', 'output': '桌宠', 'notice': '提示'}[role] + '：')
             self.role = role
         self.transcript.insertPlainText(text)
         if self.transcript.document().characterCount() > 60000:
@@ -207,5 +295,11 @@ class LiveCallWindow(QWidget):
         self.transcript.ensureCursorVisible()
 
     def closeEvent(self, event):
-        self.stop_requested.emit()
+        if self.active:
+            self.stop_requested.emit()
+        self.transcript_window.hide()
         event.accept()
+
+    def hideEvent(self, event):
+        self.transcript_window.hide()
+        super().hideEvent(event)

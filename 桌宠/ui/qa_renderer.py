@@ -37,7 +37,7 @@ class ReplyRenderer(QWebEngineView):
         for message in messages:
             body = format_markdown(message["text"])
             images = "".join('<img class="shot" src="data:image/jpeg;base64,' +
-                             base64.b64encode(image_reader(identity)).decode("ascii") + '">' 
+                             base64.b64encode(image_reader(identity)).decode("ascii") + '">'
                              for identity in message.get("images", []))
             label = "我" if message["role"] == "user" else "答疑"
             cards.append(f'<article><b>{label}</b>{images}<div>{body}</div></article>')

@@ -11,6 +11,8 @@ def setup_frame(cfg, system):
              'generationConfig': generation, 'systemInstruction': {'parts': [{'text': system}]}}
     if cfg['transcription']:
         setup.update(inputAudioTranscription={}, outputAudioTranscription={})
+    if cfg.get('context_compression', True):
+        setup['contextWindowCompression'] = {'slidingWindow': {}}
     return {'setup': setup}
 
 
@@ -23,7 +25,7 @@ def events(packet):
     result = []
     if 'error' in packet:
         code = str(packet['error'].get('code', ''))
-        hint = {'400': '模型、声音或初始化参数不受支持，请核对Live设置',
+        hint = {'400': '模型、声音或初始化参数不受支持，请核对Live设置；中转不兼容时可关闭上下文压缩',
                 '401': '客户端密钥无效', '403': '无权限使用此Live模型',
                 '404': 'Live路径或模型不存在', '429': '配额不足或并发已满',
                 '500': '上游服务异常', '503': '上游模型暂时不可用'}.get(code, '请检查Live模型、权限与中转日志')
@@ -37,7 +39,8 @@ def events(packet):
     content = packet.get('serverContent', {})
     if content.get('interrupted'):
         result.append(('interrupted', None))
-    for part in content.get('modelTurn', {}).get('parts', []):
+    # interrupted包中的模型音频/字幕属于刚被打断的回复，不能清空后再次播放。
+    for part in ([] if content.get('interrupted') else content.get('modelTurn', {}).get('parts', [])):
         inline = part.get('inlineData')
         if inline:
             match = re.fullmatch(r'audio/pcm;\s*rate=(\d+)', inline.get('mimeType', ''))
@@ -48,9 +51,15 @@ def events(packet):
                 raise ValueError('实时语音返回的16位PCM长度无效')
             result.append(('audio', (int(match[1]), pcm)))
     for field, role in (('inputTranscription', 'input'), ('outputTranscription', 'output')):
+        if role == 'output' and content.get('interrupted'):
+            continue
         text = content.get(field, {}).get('text')
         if text:
             result.append((role, str(text)))
+        if role == 'input' and content.get(field, {}).get('finished'):
+            result.append(('input_complete', None))
+    if content.get('generationComplete') and not content.get('interrupted'):
+        result.append(('generation_complete', None))
     if content.get('turnComplete'):
         result.append(('turn_complete', None))
     return result

@@ -53,6 +53,8 @@ class _OriginalControllerExtensions:
     screenshot_qa = None
     desktop_control = None
     live_voice = None
+    theme_link = None
+    peripherals = None
 
     def show_settings(self):
         self.settings_win.open_window()
@@ -116,6 +118,9 @@ class _OriginalControllerExtensions:
                         source = tag[1]
                         self._reply_tags.remove(tag)
                         if len(tag) > 2 and tag[2] is not None and self.smart is not None and tag[2] != self.smart.generation:
+                            # 旧回复虽然不显示，仍须在原worker退出后释放等待动画。
+                            # 复用epoch保护，后续新请求不会被迟到清理解除。
+                            self.bridge._finish_cancelled(self.bridge.request_epoch)
                             return
                         break
         if hasattr(self.speaker, "set_source"):
@@ -165,6 +170,10 @@ class _OriginalControllerExtensions:
 
     def quit(self):
         self._closing = True
+        if self.peripherals is not None:
+            self.peripherals.close()
+        if self.theme_link is not None:
+            self.theme_link.close()
         if self.live_voice is not None:
             self.live_voice.close()
         if self.desktop_control is not None:
@@ -195,6 +204,10 @@ class OriginalRuntime:
 
     def shutdown(self):
         self.controller._closing = True
+        if self.controller.peripherals is not None:
+            self.controller.peripherals.close()
+        if self.controller.theme_link is not None:
+            self.controller.theme_link.close()
         if self.controller.live_voice is not None:
             self.controller.live_voice.close()
         if self.controller.desktop_control is not None:
@@ -284,10 +297,16 @@ def create_runtime(mode="dynamic", *, state_dir=None):
     controller.desktop_control = DesktopControl(controller, window.desktop_panel, root)
     from live_voice.runtime import LiveController
     controller.live_voice = LiveController(controller, window.live_panel)
+    from hakimi_runtime import ThemeRuntime
+    controller.theme_link = ThemeRuntime(controller, window.theme_panel)
+    from peripheral_runtime import PeripheralRuntime
+    controller.peripherals = PeripheralRuntime(controller, window.peripheral_panel, root)
     window.settings_applied.connect(lambda: controller.live_voice.stop('原设置已更新，请重新开始通话。'))
     window.extension.settings_saved.connect(lambda _cfg: controller.live_voice.stop('模型连接已更新，请重新开始通话。'))
-    live_action = QAction('🎙 实时语音…', tray.contextMenu())
+    live_action = QAction('🎙 开启实时语音', tray.contextMenu())
     live_action.triggered.connect(lambda _checked=False: controller.live_voice.open())
+    tray.contextMenu().aboutToShow.connect(lambda: live_action.setText(
+        '🎙 结束实时语音' if controller.live_voice.busy else '🎙 开启实时语音'))
     tray.contextMenu().insertAction(before_exit, live_action)
     bridge.link.desktop = controller.desktop_control
     window.extension.settings_saved.connect(lambda _cfg: controller.desktop_control.stop('模型或连接设置已更新，任务已停止。'))

@@ -3,7 +3,7 @@
 import pytest
 from PyQt6.QtCore import QPoint, QPointF, QSignalBlocker, Qt
 from PyQt6.QtGui import QWheelEvent
-from PyQt6.QtWidgets import QApplication, QScrollArea
+from PyQt6.QtWidgets import QApplication, QGroupBox, QScrollArea
 
 from tests.test_original_extension import original_config as original_config  # noqa: PLC0414 -- 隔离配置fixture
 from ui.settings_window import SettingsWindow
@@ -190,7 +190,7 @@ def test_combo_popup_mouse_and_keyboard_selection_still_work(original_config):
 
 
 @pytest.mark.parametrize("dynamic", [False, True])
-@pytest.mark.parametrize("width", [820, 860, 1100])
+@pytest.mark.parametrize("width", [520, 620, 820, 860, 1100])
 def test_general_tab_fits_minimum_window_for_all_provider_and_voice_options(original_config, dynamic, width):
     window = SettingsWindow(is_dynamic=dynamic)
     try:
@@ -200,12 +200,17 @@ def test_general_tab_fits_minimum_window_for_all_provider_and_voice_options(orig
         scroll = window.tab_general.findChild(QScrollArea)
         for provider in range(window.combo_provider.count()):
             window.combo_provider.setCurrentIndex(provider)
+            _APP.processEvents()
+            for field in (window.lbl_agy_path, window.input_agy_path, window.btn_browse_agy):
+                assert field.isVisible() == (window.combo_provider.currentData() == 'antigravity')
             for voice in range(window.combo_tts_engine.count()):
                 window.combo_tts_engine.setCurrentIndex(voice)
                 _APP.processEvents()
                 assert scroll.horizontalScrollBar().maximum() == 0, (
                     window.combo_provider.currentData(), window.combo_tts_engine.currentData(),
                     scroll.widget().minimumSizeHint().width(), scroll.viewport().width(),
+                    [(group.title(), group.minimumSizeHint().width())
+                     for group in window.tab_general.findChildren(QGroupBox)],
                 )
                 assert scroll.widget().width() <= scroll.viewport().width()
     finally:

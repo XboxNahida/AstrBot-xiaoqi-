@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QApplication
 
 from tests.test_companion_models import model_server as model_server  # noqa: PLC0414
 from tests.test_original_extension import original_config as original_config  # noqa: PLC0414
+from tests.test_smart_runtime import assert_persona_with_care
 from tests.test_smart_runtime import smart_runtime as smart_runtime  # noqa: PLC0414
 
 
@@ -43,7 +44,7 @@ def test_summary_shares_limits_and_metering_without_losing_facts(smart_runtime, 
     assert reply == "这是本地测试回复"
     body = received[0]
     assert body.get("max_tokens") == 256 and body.get("reasoning_effort") == "low"
-    assert body["messages"][0]["content"] == "完整人设，不得精简" * 100
+    assert_persona_with_care(body["messages"][0]["content"], "完整人设，不得精简" * 100)
     assert body["messages"][1]["content"] == facts
     state = runtime.controller.smart.policy.state
     assert state["requests_by_kind"]["summary"] == 1 and state["unknown_usage"] == 1
@@ -82,7 +83,7 @@ def test_text_and_recognized_speech_use_same_limits_and_real_usage(smart_runtime
     assert len(requests) == 2
     for body, original in zip(requests, ("原始文字输入" * 100, "已识别的语音原文" * 100), strict=True):
         assert body["max_tokens"] == 256 and body["reasoning_effort"] == "low"
-        assert body["messages"][0]["content"] == "完整人设，不得精简" * 100
+        assert_persona_with_care(body["messages"][0]["content"], "完整人设，不得精简" * 100)
         content = body["messages"][1]["content"]
         assert content[0]["text"].endswith(original)
         assert content[1]["image_url"]["url"].endswith("YWJj")
@@ -140,7 +141,7 @@ def run_failed_engine(runtime):
         pass
 
 
-def test_switching_config_cancels_thinking_for_original_user_worker(smart_runtime, monkeypatch):
+def test_switching_config_keeps_thinking_until_original_user_worker_finishes(smart_runtime, monkeypatch):
     runtime = smart_runtime
     smart = runtime.controller.smart
     configure(runtime, "http://127.0.0.1:9/v1")
@@ -149,10 +150,15 @@ def test_switching_config_cancels_thinking_for_original_user_worker(smart_runtim
     # 原互动worker持有忙碌标志，不是智能观察worker持有。
     runtime.controller._is_analyzing, smart._owns_busy = True, False
     runtime.pet.set_thinking(True)
+    old_generation = smart.generation
     smart.apply(copy.deepcopy(smart.cfg))
-    assert thinking[-1] is False, "丢弃旧回复时必须同时取消旧思考动画"
+    assert thinking[-1] is True, "网络请求尚未结束，保存设置不应提前结束等待动画"
     assert runtime.controller._is_analyzing, "旧worker退出前不得放开并发"
     runtime.controller._is_analyzing = False
+    text = '[curious] 旧配置回复'
+    runtime.controller.tag_reply(text, 'user', old_generation)
+    runtime.controller._on_critique_ready(text)
+    assert thinking[-1] is False, "丢弃旧回复也必须结束已完成请求的等待动画"
 
 
 def test_queued_summary_is_not_reported_after_config_switch(smart_runtime, monkeypatch):
