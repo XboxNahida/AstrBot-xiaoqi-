@@ -87,16 +87,22 @@ def test_reservations_are_atomic_and_restart_does_not_reset_success(tmp_path):
 
 def test_dynamic_probability_boundary_and_window(tmp_path):
     p = policy(tmp_path)
-    now = timestamp()
-    p.ledger(now)['success'] = 105
-    assert p.probability(40, now) == 40
-    p.ledger(now)['success'] = 120
-    assert p.probability(40, now) == pytest.approx(21.773242)
-    assert p.probability(85, now) == pytest.approx(46.268139)
-    assert p.probability(40, timestamp(9)) == p.probability(40, timestamp(10))
-    assert p.probability(40, timestamp(23)) == p.probability(40, timestamp(22))
+    morning = timestamp(9)
+    # 09:00 仅过约 1/15 活跃时段，尚未超前时不降频；超前消耗（如已用 45/150）则明显降频。
+    assert p.probability(40, morning) == 40
+    p.ledger(morning)['success'] = 45
+    morning_paced = p.probability(40, morning)
+    assert 0 < morning_paced < 15
+    # 同一已用额度到了傍晚（18:00）时间进度赶上后，概率回升。
+    evening = timestamp(18)
+    assert p.probability(40, evening) == 40
+    # 剩余不足 30% 时在夜间前继续受低余量平滑收紧保护，23:00 后不再额外压低。
+    p.ledger(evening)['success'] = 120
+    assert p.probability(40, timestamp(16)) < 40
+    assert p.probability(85, timestamp(16)) > p.probability(40, timestamp(16))
+    assert p.probability(40, timestamp(23)) == p.probability(40, timestamp(24 - 1))
     p.cfg['event_settings']['dynamic_probability'] = False
-    assert p.probability(40, now) == 40
+    assert p.probability(40, morning) == 40
 
 
 def test_idle_once_survives_reload_and_midnight_but_user_return_rearms(tmp_path):

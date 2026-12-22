@@ -24,6 +24,7 @@ def pet():
 
 
 def test_all_100_actions_decode_first_middle_last_frames_with_bounded_cache(pet, monkeypatch):
+    pet.set_low_memory_mode(False)
     assert len(pet.actions) == 100
     assert len(pet._sheet_cache) == 1
     monkeypatch.setattr(pet, "show_critique", lambda text: None)

@@ -2,10 +2,12 @@
 
 import json
 import logging
+import queue
+import threading
 from collections import OrderedDict
 from pathlib import Path
 
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QImage, QPixmap
 
 LEGACY_ACTIONS = {
     "idle": {"file": "待机呼吸休闲", "loop": True, "title": "待机呼吸"},
@@ -86,4 +88,116 @@ class ActionSheetCache:
         self._sheets[path] = pixmap
         while len(self._sheets) > self.max_entries:
             self._sheets.popitem(last=False)
+        return pixmap
+
+
+def action_frames_dir(action):
+    """若存在切分后的 1:1 单帧目录则返回路径，否则返回 None。"""
+    raw_path = action.get("path") if isinstance(action, dict) else None
+    if not raw_path:
+        return None
+    path = Path(raw_path)
+    if path.parent.name == "spritesheet":
+        frames_dir = path.parent.parent / "frames" / path.stem
+    else:
+        frames_dir = path.parent / "frames" / path.stem
+    if frames_dir.is_dir() and (frames_dir / "000.webp").is_file():
+        return frames_dir
+    return None
+
+
+class LowMemFrameReader:
+    """1:1 单帧环形缓冲 + 后台预读器，仅在内存中保留少量帧。"""
+
+    def __init__(self, max_frames=6, prefetch_ahead=2):
+        self.max_frames = max(2, int(max_frames))
+        self.prefetch_ahead = max(0, int(prefetch_ahead))
+        self._pixmaps = OrderedDict()
+        self._lock = threading.Lock()
+        self._prefetched = OrderedDict()
+        self._queued = set()
+        self._queue = queue.Queue(maxsize=16)
+        self._worker = threading.Thread(target=self._prefetch_loop, name="hakimi-frame-prefetch", daemon=True)
+        self._worker.start()
+
+    def __len__(self):
+        return len(self._pixmaps)
+
+    def clear(self):
+        self._pixmaps.clear()
+        with self._lock:
+            self._prefetched.clear()
+            self._queued.clear()
+
+    def _prefetch_loop(self):
+        while True:
+            item = self._queue.get()
+            if item is None:
+                break
+            frames_dir, idx = item
+            key = (frames_dir, idx)
+            try:
+                file_path = Path(frames_dir) / f"{idx:03d}.webp"
+                if file_path.is_file():
+                    img = QImage(str(file_path))
+                    if not img.isNull():
+                        with self._lock:
+                            self._prefetched[key] = img
+                            self._prefetched.move_to_end(key)
+                            while len(self._prefetched) > max(4, self.prefetch_ahead * 2):
+                                self._prefetched.popitem(last=False)
+            except Exception:
+                pass
+            finally:
+                with self._lock:
+                    self._queued.discard(key)
+
+    def _schedule_prefetch(self, frames_dir_str, current_idx, count, loop_start=0, loop_end=None):
+        if self.prefetch_ahead <= 0 or count <= 1:
+            return
+        start = max(0, int(loop_start))
+        end = min(int(count), int(loop_end)) if loop_end is not None else int(count)
+        if end <= start:
+            start, end = 0, int(count)
+        span = end - start
+        for offset in range(1, self.prefetch_ahead + 1):
+            next_idx = start + ((current_idx - start + offset) % span)
+            key = (frames_dir_str, next_idx)
+            if key in self._pixmaps:
+                continue
+            with self._lock:
+                if key in self._prefetched or key in self._queued:
+                    continue
+                self._queued.add(key)
+            try:
+                self._queue.put_nowait(key)
+            except queue.Full:
+                with self._lock:
+                    self._queued.discard(key)
+                break
+
+    def get_frame(self, frames_dir, frame_idx, count, *, loop_start=0, loop_end=None):
+        frames_dir_str = str(frames_dir)
+        idx = int(frame_idx) % max(1, int(count))
+        key = (frames_dir_str, idx)
+        if key in self._pixmaps:
+            self._pixmaps.move_to_end(key)
+            self._schedule_prefetch(frames_dir_str, idx, count, loop_start, loop_end)
+            return self._pixmaps[key]
+
+        img = None
+        with self._lock:
+            img = self._prefetched.pop(key, None)
+
+        if img is not None and not img.isNull():
+            pixmap = QPixmap.fromImage(img)
+        else:
+            pixmap = QPixmap(str(Path(frames_dir_str) / f"{idx:03d}.webp"))
+        if pixmap.isNull():
+            raise ValueError("无法读取单帧动画图像")
+
+        self._pixmaps[key] = pixmap
+        while len(self._pixmaps) > self.max_frames:
+            self._pixmaps.popitem(last=False)
+        self._schedule_prefetch(frames_dir_str, idx, count, loop_start, loop_end)
         return pixmap

@@ -10,7 +10,7 @@ from PyQt6.QtGui import QPainter, QPixmap, QColor, QFont, QCursor, QTransform, Q
 from app_paths import ASSETS_DIR
 from config_manager import ConfigManager
 from hakimi_accessories import ACCESSORY_NAMES, draw_accessory_behind, draw_accessory_front
-from pet_actions import ActionSheetCache, LEGACY_ACTIONS, load_action_catalog
+from pet_actions import ActionSheetCache, LEGACY_ACTIONS, LowMemFrameReader, action_frames_dir, load_action_catalog
 from ui.dynamic_bubble_widget import DynamicSpeechBubble
 from ui.interaction_dialog import InteractionDialog
 
@@ -62,7 +62,6 @@ class DynamicDesktopPetWidget(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
         target_h = int(self.config_mgr.get("target_height", 240))
-        self.scale_factor = max(0.30, min(1.15, target_h / 360.0))
         self.dynamic_fps = int(self.config_mgr.get("dynamic_fps", 15))
         self.playback_speed_multiplier = self.dynamic_fps / 12.0
         self.last_critique_text = ""
@@ -77,12 +76,16 @@ class DynamicDesktopPetWidget(QWidget):
 
         # Action cache
         self.actions = {}
+        self.low_memory_mode = bool(self.config_mgr.get("low_memory_mode", True))
         self._sheet_cache = ActionSheetCache(max_entries=2)
+        self._frame_reader = LowMemFrameReader(max_frames=6, prefetch_ahead=2)
         self._load_actions()
 
         self.current_action_key = "idle" if "idle" in self.actions else next(iter(self.actions), "idle")
         current = self.actions.get(self.current_action_key)
-        self._current_pixmap = self._sheet_cache.get(current["path"]) if current else QPixmap()
+        base_h = float(current["frame_h"]) if current and current.get("frame_h") else 360.0
+        self.scale_factor = max(0.30, min(2.30, target_h / base_h))
+        self._current_pixmap = self._load_action_pixmap(current, 0) if current else QPixmap()
         self._loop_override = None
         self.current_frame = 0
         self.frame_accumulator = 0.0
@@ -133,6 +136,57 @@ class DynamicDesktopPetWidget(QWidget):
     def _load_actions(self):
         self.actions = load_action_catalog(ASSETS_DIR)
         print(f"[DynamicPet] Loaded {len(self.actions)} dynamic animation action packs.")
+
+    def _load_action_pixmap(self, act, frame_idx=0, *, loop_start=0, loop_end=None):
+        if not act:
+            return QPixmap()
+        if self.low_memory_mode:
+            frames_dir = action_frames_dir(act)
+            if frames_dir is not None:
+                return self._frame_reader.get_frame(
+                    frames_dir, frame_idx, act["count"],
+                    loop_start=loop_start, loop_end=loop_end,
+                )
+        return self._sheet_cache.get(act["path"])
+
+    def is_single_frame_pixmap(self, act=None):
+        act = act or self.actions.get(self.current_action_key)
+        return bool(self.low_memory_mode and act and action_frames_dir(act) is not None)
+
+    def current_frame_pixmap_and_source(self, frame_idx=None):
+        act = self.actions.get(self.current_action_key)
+        if not act:
+            return QPixmap(), QRectF()
+        idx = (self.current_frame if frame_idx is None else int(frame_idx)) % act["count"]
+        start, end = (40, 64) if getattr(self, "_desktop_running", False) else (0, act["count"])
+        if self.is_single_frame_pixmap(act):
+            pixmap = self._load_action_pixmap(act, idx, loop_start=start, loop_end=end)
+            self._current_pixmap = pixmap
+            return pixmap, QRectF(0, 0, pixmap.width(), pixmap.height())
+        if self._current_pixmap.isNull() or self._current_pixmap.width() <= act["frame_w"]:
+            self._current_pixmap = self._sheet_cache.get(act["path"])
+        col = idx % act["columns"]
+        row = idx // act["columns"]
+        return self._current_pixmap, QRectF(
+            col * act["frame_w"], row * act["frame_h"], act["frame_w"], act["frame_h"]
+        )
+
+    def set_low_memory_mode(self, enabled: bool):
+        enabled = bool(enabled)
+        if self.low_memory_mode == enabled:
+            return
+        self.low_memory_mode = enabled
+        if enabled:
+            self._sheet_cache._sheets.clear()
+        else:
+            self._frame_reader.clear()
+        act = self.actions.get(self.current_action_key)
+        if act:
+            try:
+                self._current_pixmap = self._load_action_pixmap(act, self.current_frame % act["count"])
+            except ValueError:
+                pass
+        self.update()
 
     def _apply_size(self):
         act = self.actions.get(self.current_action_key)
@@ -198,7 +252,9 @@ class DynamicDesktopPetWidget(QWidget):
             return False
         if self.current_action_key != key or restart:
             try:
-                pixmap = self._sheet_cache.get(self.actions[key]["path"])
+                act = self.actions[key]
+                start_frame = 40 if getattr(self, "_starting_desktop_move", False) and key == "gemini:原地左转奔跑" else 0
+                pixmap = self._load_action_pixmap(act, start_frame)
             except ValueError as exc:
                 self.show_critique(str(exc))
                 return False
@@ -315,7 +371,7 @@ class DynamicDesktopPetWidget(QWidget):
     def update_size(self, new_height: int):
         act = self.actions.get(self.current_action_key)
         base_h = float(act["frame_h"]) if act and act.get("frame_h") else 360.0
-        self.scale_factor = max(0.30, min(1.15, float(new_height) / base_h))
+        self.scale_factor = max(0.30, min(2.30, float(new_height) / base_h))
         self._apply_size()
         self.update()
 
@@ -453,7 +509,33 @@ class DynamicDesktopPetWidget(QWidget):
         if self.particles:
             self.particles = [p for p in self.particles if p.update()]
 
-        self.update()
+        # 自适应帧率：拖拽/粒子/特效/高帧动作保持60FPS，日常呼吸30FPS，停靠静态/隐藏低频省电。
+        local = getattr(self, 'hakimi_local', None)
+        perched = bool(local is not None and local.theme.perch_view.active)
+        visible = self.isVisible()
+        active_fx = bool(
+            self.is_dragging
+            or self.particles
+            or self._buff_kind
+            or getattr(self, 'wand_mode', False)
+            or getattr(self, '_desktop_running', False)
+            or getattr(self, 'feature_motion_input', False)
+            or abs(self._float_offset_y) > 0.2
+            or (self.current_action_key != 'idle' and act and act.get('base_fps', 0) > 20)
+        )
+        if not visible:
+            target_interval = 250
+        elif perched and not active_fx:
+            target_interval = 120
+        elif active_fx:
+            target_interval = 16
+        else:
+            target_interval = 33
+        if self.physics_timer.interval() != target_interval:
+            self.physics_timer.setInterval(target_interval)
+
+        if visible and not (perched and not active_fx):
+            self.update()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -671,7 +753,18 @@ class DynamicDesktopPetWidget(QWidget):
 
     def paintEvent(self, event):
         act = self.actions.get(self.current_action_key)
-        if not act or self._current_pixmap.isNull():
+        if not act:
+            return
+
+        custom_resource = getattr(self, "feature_resource_pixmap", None)
+        if custom_resource is not None and not custom_resource.isNull():
+            frame_pixmap, src_rect = custom_resource, QRectF(custom_resource.rect())
+        else:
+            try:
+                frame_pixmap, src_rect = self.current_frame_pixmap_and_source(self.current_frame)
+            except ValueError:
+                return
+        if frame_pixmap.isNull():
             return
 
         painter = QPainter(self)
@@ -682,24 +775,11 @@ class DynamicDesktopPetWidget(QWidget):
             local.controls.play.paint_background(painter)
         painter.setTransform(self._body_transform())
 
-        idx = self.current_frame
-        col = idx % act["columns"]
-        row = idx // act["columns"]
-        src_rect = QRect(
-            col * act["frame_w"],
-            row * act["frame_h"],
-            act["frame_w"],
-            act["frame_h"]
-        )
         dst_w = int(act["frame_w"] * self.scale_factor)
         dst_h = int(act["frame_h"] * self.scale_factor)
         dst_rect = QRect(15, 15, dst_w, dst_h)
         draw_accessory_behind(painter, QRectF(dst_rect), self.equipped_accessory, self.time_counter)
-        custom_resource = getattr(self, "feature_resource_pixmap", None)
-        if custom_resource is not None and not custom_resource.isNull():
-            painter.drawPixmap(dst_rect, custom_resource, custom_resource.rect())
-        else:
-            painter.drawPixmap(dst_rect, self._current_pixmap, src_rect)
+        painter.drawPixmap(QRectF(dst_rect), frame_pixmap, src_rect)
         draw_accessory_front(painter, QRectF(dst_rect), self.equipped_accessory, self.time_counter)
 
         painter.resetTransform()

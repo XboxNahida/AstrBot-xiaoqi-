@@ -665,6 +665,13 @@ class SettingsWindow(QMainWindow):
             fps_box.addWidget(self.lbl_fps_val)
             box_voice_l.addLayout(fps_box, 12, 1, 1, 2)
 
+            self.chk_low_memory = QCheckBox("低内存占用模式（1:1 原画流式读帧，默认开启）")
+            self.chk_low_memory.setToolTip(
+                "开启后按帧流式读取 1:1 原画，内存可降低约 200MB+；关闭则预解码整张精灵图。"
+            )
+            self.chk_low_memory.setChecked(bool(self.config_mgr.get("low_memory_mode", True)))
+            box_voice_l.addWidget(self.chk_low_memory, 13, 0, 1, 3)
+
         layout.addWidget(box_voice)
 
         scroll.setWidget(content)
@@ -992,6 +999,8 @@ class SettingsWindow(QMainWindow):
                 fps_val = int(cfg.get("dynamic_fps", 15))
                 self.slider_fps.setValue(fps_val)
                 self.lbl_fps_val.setText(f"{fps_val} FPS ({fps_val/12.0:.2f}x 动作倍速)")
+            if hasattr(self, 'chk_low_memory'):
+                self.chk_low_memory.setChecked(bool(cfg.get("low_memory_mode", True)))
 
             # 2. Avatar Outfits
             if hasattr(self, 'outfit_cards') and self.outfit_cards:
@@ -1568,6 +1577,7 @@ class SettingsWindow(QMainWindow):
             "tts_model": tts_model,
             "target_height": target_height,
             "dynamic_fps": self.slider_fps.value() if hasattr(self, 'slider_fps') else int(self.config_mgr.get("dynamic_fps", 15)),
+            "low_memory_mode": self.chk_low_memory.isChecked() if hasattr(self, 'chk_low_memory') else bool(self.config_mgr.get("low_memory_mode", True)),
             "pet_name": pet_name,
             "catchphrases": catchphrases,
             "persona_style": persona_style,

@@ -45,6 +45,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "gemini_tts_voice": "Aoede",
     "gemini_tts_model": "gemini-3.8-flash-tts",
     "dynamic_fps": 15,
+    "low_memory_mode": True,
     "auto_mode": True,
     "start_minimized": False,
     "target_height": 250,

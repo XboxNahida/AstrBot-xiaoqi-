@@ -28,6 +28,7 @@ recordings/
 .pytest_cache/
 .pytest_tmp_*/
 tests/.tmp-desktop-tools*/
+tests/.tmp*/
 .ruff_cache/
 .coverage
 htmlcov/

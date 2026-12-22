@@ -9,6 +9,7 @@ from PyQt6.QtCore import QEvent, QObject, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPainter, QPixmap, QRegion, QTransform
 
 from app_paths import ASSETS_DIR
+from pet_actions import LowMemFrameReader
 
 INTERACTION_CLIPS = frozenset({
     'click_happy', 'click_shy', 'click_tickle', 'click_tsundere', 'click_wave',
@@ -47,6 +48,9 @@ class HakimiFxOverlay(QObject):
         self.loops = 0
         self._sheets = {}
         self._sheet_cache = OrderedDict()
+        self._frame_reader = LowMemFrameReader(max_frames=4, prefetch_ahead=2)
+        self._frame_pixmap = None
+        self._streaming_frames = False
         self._pending_clip = None
         self._labels = []
         self._baseline = None
@@ -120,9 +124,20 @@ class HakimiFxOverlay(QObject):
         if self.closed or self._busy() or self._generation != generation + 1:
             return False
         self.current_clip = clip
-        if not self._load_sheet(0):
-            self.current_clip = None
-            return False
+        frames_dir = self._clip_frames_dir(clip)
+        if frames_dir is not None:
+            self._streaming_frames = True
+            self._sheets.clear()
+            self._sheet_cache.clear()
+            if not self._load_stream_frame(0):
+                self.current_clip = None
+                self._streaming_frames = False
+                return False
+        else:
+            self._streaming_frames = False
+            if not self._load_sheet(0):
+                self.current_clip = None
+                return False
         self.frame_target()
         self.frame_index = 0
         self.fps = float(self.manifest['clips'][clip]['fps'])
@@ -150,6 +165,36 @@ class HakimiFxOverlay(QObject):
         if not self.active:
             return self.play(clip)
         self._pending_clip = (clip, self.clock()) if clip != self.current_clip else None
+        return True
+
+    def _low_memory_enabled(self):
+        if hasattr(self.pet, 'low_memory_mode'):
+            return bool(self.pet.low_memory_mode)
+        cfg = getattr(self.pet, 'config_mgr', None)
+        if cfg is not None and hasattr(cfg, 'get'):
+            return bool(cfg.get('low_memory_mode', True))
+        return True
+
+    def _clip_frames_dir(self, clip):
+        if not self._low_memory_enabled():
+            return None
+        frames_dir = self.assets_dir / 'frames' / clip
+        if frames_dir.is_dir() and (frames_dir / '000.webp').is_file():
+            return frames_dir
+        return None
+
+    def _load_stream_frame(self, frame_idx):
+        frames_dir = self.assets_dir / 'frames' / self.current_clip
+        try:
+            image = self._frame_reader.get_frame(frames_dir, frame_idx, self.manifest['frames'])
+            if (image.isNull() or image.width() != self.manifest['frameW']
+                    or image.height() != self.manifest['frameH']):
+                self._frame_pixmap = None
+                return False
+        except (KeyError, TypeError, ValueError):
+            self._frame_pixmap = None
+            return False
+        self._frame_pixmap = image
         return True
 
     def _load_sheet(self, index):
@@ -197,7 +242,11 @@ class HakimiFxOverlay(QObject):
             self.cancel('finished', repaint=repaint)
             return
         self.frame_index = frame % self.manifest['frames']
-        if not self._load_sheet(self.frame_index // self.manifest['framesPerSheet']):
+        if self._streaming_frames:
+            if not self._load_stream_frame(self.frame_index):
+                self.cancel('resource-unavailable', repaint=repaint)
+                return
+        elif not self._load_sheet(self.frame_index // self.manifest['framesPerSheet']):
             self.cancel('resource-unavailable', repaint=repaint)
             return
         self._hide_labels()
@@ -221,9 +270,12 @@ class HakimiFxOverlay(QObject):
         self.loops = 0
         self._baseline = None
         self._sheets.clear()
+        self._frame_pixmap = None
+        self._streaming_frames = False
         self._pending_clip = None
         if reason != 'replaced':
             self._sheet_cache.clear()
+            self._frame_reader.clear()
         for label, hidden in self._labels:
             label.setVisible(not hidden)
         self._labels.clear()
@@ -287,6 +339,9 @@ class HakimiFxOverlay(QObject):
     def frame_mapping(self):
         """返回真实高清图集映射，绘制与命中不另做逻辑像素预缩放。"""
         manifest = self.manifest
+        if self._streaming_frames and self._frame_pixmap is not None:
+            source = QRectF(0, 0, manifest['frameW'], manifest['frameH'])
+            return self.frame_target(), self._frame_pixmap, source, self.body_transform()
         local = self.frame_index % manifest['framesPerSheet']
         source = QRectF(local % manifest['cols'] * manifest['frameW'],
                         local // manifest['cols'] * manifest['frameH'],
@@ -310,7 +365,10 @@ class HakimiFxOverlay(QObject):
     def frame_target(self):
         """按首帧可见角色等比匹配自身包络，透明留白不再把经典版缩成小点。"""
         if self.current_clip not in self._clip_bounds:
-            frame = self._sheets[0].copy(0, 0, self.manifest['frameW'], self.manifest['frameH'])
+            if self._streaming_frames and self._frame_pixmap is not None:
+                frame = self._frame_pixmap
+            else:
+                frame = self._sheets[0].copy(0, 0, self.manifest['frameW'], self.manifest['frameH'])
             bounds = QRegion(frame.mask()).boundingRect() if frame.hasAlphaChannel() else frame.rect()
             self._clip_bounds[self.current_clip] = bounds if not bounds.isEmpty() else frame.rect()
         bounds = QRectF(self._clip_bounds[self.current_clip])

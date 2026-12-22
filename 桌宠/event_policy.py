@@ -148,13 +148,21 @@ class EventPolicy(SmartPolicy):
         if not available:
             return 0.
         cfg = self.cfg['event_settings']
-        ratio = available / cfg['daily_limit']
-        if not cfg['dynamic_probability'] or ratio >= .3:
+        limit = max(1, cfg['daily_limit'])
+        ratio = available / limit
+        if not cfg['dynamic_probability']:
             return float(base)
         clock = dt.datetime.fromtimestamp(now)
         hour = clock.hour + clock.minute / 60 + clock.second / 3600
-        remaining = min(1., max(0., (22 - hour) / 12))
-        return base * (ratio / .3) ** (1 + remaining)
+        # 按 08:00–23:00 全天时间进度平滑配速：早上消耗超前时即开始降概率，避免白天耗尽、晚上无额度。
+        day_progress = min(1., max(.05, (hour - 8.) / 15.))
+        used_ratio = 1. - ratio
+        pace = day_progress / used_ratio if used_ratio > day_progress else 1.
+        reserve = 1.
+        if ratio < .3:
+            remaining = min(1., max(0., (23. - hour) / 15.))
+            reserve = (ratio / .3) ** (1. + remaining)
+        return base * min(pace, reserve)
 
     @property
     def idle_active(self):

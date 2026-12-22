@@ -2,7 +2,7 @@
 import math
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QPainter, QRegion, QTransform
+from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QRegion, QTransform
 
 from hakimi_accessories import draw_accessory_behind, draw_accessory_front
 from ui.pet_artwork import PetArtwork
@@ -150,15 +150,25 @@ class ComposerPerchView(QObject):
         custom = getattr(self.pet, 'feature_resource_pixmap', None)
         if action and (custom is None or custom.isNull()):
             frame = self.pet.current_frame % action['count']
+            if hasattr(self.pet, 'current_frame_pixmap_and_source'):
+                pixmap, full_src = self.pet.current_frame_pixmap_and_source(frame)
+                single_frame = (full_src.x() == 0 and full_src.y() == 0 and pixmap.width() == action['frame_w'])
+            else:
+                pixmap = self.pet._current_pixmap
+                single_frame = False
             geometry = self.frame_geometry(action, frame)
             if geometry:
-                return geometry[0], self.pet._current_pixmap, geometry[1]
+                src = QRectF(0, 0, geometry[1].width(), geometry[1].height()) if single_frame else geometry[1]
+                return geometry[0], pixmap, src
             if key == 'idle':
                 # 沿用小七当前待机帧；裁剪高度来自稳定基准，不随呼吸帧改变。
-                source = QRectF(frame % action['columns'] * action['frame_w'],
-                                frame // action['columns'] * action['frame_h'],
-                                action['frame_w'], self.rest.height())
-                return QRectF(self.canvas), self.pet._current_pixmap, source
+                if single_frame:
+                    source = QRectF(0, 0, action['frame_w'], self.rest.height())
+                else:
+                    source = QRectF(frame % action['columns'] * action['frame_w'],
+                                    frame // action['columns'] * action['frame_h'],
+                                    action['frame_w'], self.rest.height())
+                return QRectF(self.canvas), pixmap, source
         # 无明确手位的动作只回退小七自己的待机，不使用哈基米idle素材。
         return QRectF(self.canvas), self.rest, QRectF(self.rest.rect())
 
@@ -199,15 +209,26 @@ class ComposerPerchView(QObject):
         original = inverse.map(point)
         if not target.contains(original):
             return None
-        px = source.x() + (original.x() - target.x()) * source.width() / target.width()
-        py = source.y() + (original.y() - target.y()) * source.height() / target.height()
+        u = (original.x() - target.x()) / target.width()
+        v = (original.y() - target.y()) / target.height()
+        px = source.x() + u * source.width()
+        py = source.y() + v * source.height()
         if not source.x() <= px < source.x() + source.width() or not source.y() <= py < source.y() + source.height():
             return None
-        if getattr(self, '_alpha_key', None) != pixmap.cacheKey():
-            self._alpha_image = pixmap.toImage()
-            self._alpha_key = pixmap.cacheKey()
-        if (not 0 <= px < self._alpha_image.width() or not 0 <= py < self._alpha_image.height()
-                or self._alpha_image.pixelColor(int(px), int(py)).alpha() <= 20):
+        src_rect = source.toAlignedRect()
+        alpha_key = (pixmap.cacheKey(), src_rect.x(), src_rect.y(), src_rect.width(), src_rect.height())
+        if getattr(self, '_alpha_key', None) != alpha_key:
+            crop = pixmap.copy(src_rect) if src_rect != pixmap.rect() else pixmap
+            img = crop.toImage()
+            if img.width() > 160 or img.height() > 160:
+                img = img.scaled(max(1, img.width() // 4), max(1, img.height() // 4),
+                                 Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.FastTransformation)
+            self._alpha_image = img.convertToFormat(QImage.Format.Format_Alpha8)
+            self._alpha_key = alpha_key
+        ax = int(u * self._alpha_image.width())
+        ay = int(v * self._alpha_image.height())
+        if (not 0 <= ax < self._alpha_image.width() or not 0 <= ay < self._alpha_image.height()
+                or self._alpha_image.pixelColor(ax, ay).alpha() <= 20):
             return None
         fx = self._fx()
         if fx is not None:

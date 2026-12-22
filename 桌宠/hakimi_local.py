@@ -2,6 +2,7 @@
 import time
 
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QApplication
 
@@ -57,6 +58,8 @@ class LocalHakimiInteractions(QObject):
                             int(action['frame_h'] * self.pet.scale_factor))
             if custom is not None and not custom.isNull():
                 pixmap, source = custom, QRectF(custom.rect())
+            elif hasattr(self.pet, 'current_frame_pixmap_and_source'):
+                pixmap, source = self.pet.current_frame_pixmap_and_source(self.pet.current_frame)
             else:
                 frame = self.pet.current_frame % action['count']
                 pixmap = self.pet._current_pixmap
@@ -85,11 +88,20 @@ class LocalHakimiInteractions(QObject):
         if not target.contains(point):
             return None
         u, v = (point.x() - target.x()) / target.width(), (point.y() - target.y()) / target.height()
-        if getattr(self, '_alpha_key', None) != pixmap.cacheKey():
-            self._alpha_key, self._alpha_image = pixmap.cacheKey(), pixmap.toImage()
-        px, py = int(source.x() + u * source.width()), int(source.y() + v * source.height())
-        if (not 0 <= px < self._alpha_image.width() or not 0 <= py < self._alpha_image.height()
-                or self._alpha_image.pixelColor(px, py).alpha() <= 20):
+        src_rect = source.toAlignedRect()
+        alpha_key = (pixmap.cacheKey(), src_rect.x(), src_rect.y(), src_rect.width(), src_rect.height())
+        if getattr(self, '_alpha_key', None) != alpha_key:
+            crop = pixmap.copy(src_rect) if src_rect != pixmap.rect() else pixmap
+            img = crop.toImage()
+            if img.width() > 160 or img.height() > 160:
+                img = img.scaled(max(1, img.width() // 4), max(1, img.height() // 4),
+                                 Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.FastTransformation)
+            self._alpha_image = img.convertToFormat(QImage.Format.Format_Alpha8)
+            self._alpha_key = alpha_key
+        ax = int(u * self._alpha_image.width())
+        ay = int(v * self._alpha_image.height())
+        if (not 0 <= ax < self._alpha_image.width() or not 0 <= ay < self._alpha_image.height()
+                or self._alpha_image.pixelColor(ax, ay).alpha() <= 20):
             return None
         return u, v
 
